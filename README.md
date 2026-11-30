@@ -323,3 +323,18 @@ Kontrollene viste at:
 - Klienten kan finne domenekontrolleren gjennom Active Directory.
 
 Neste planlagte steg er å melde CLIENT01 inn i domenet `ad.lab`.
+
+
+### Opprettelse av domenebruker
+
+Det ble opprettet en vanlig domenebruker i Active Directory med følgende informasjon:
+
+- **Navn:** Bob Billy
+- **Brukernavn:** bob.billy
+- **UPN:** bob.billy@ad.lab
+- **Organisasjonsenhet:** OU_Users
+- **Kontostatus:** Aktivert
+
+Brukeren ble opprettet med PowerShell ved hjelp av `New-ADUser`. Deretter ble det satt et passord med `Set-ADAccountPassword`, og kontoen ble aktivert med `Enable-ADAccount`.
+
+Til slutt ble kontoen kontrollert med `Get-ADUser`. Resultatet viste `Enabled = True`, som bekrefter at brukerkontoen er aktiv.
