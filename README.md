@@ -1,1 +1,325 @@
 # prosjekt-uke-49
+
+# Windows Server-prosjekt – Sjekkpunkt 0–2
+
+## Sjekkpunkt 0 – Planlegging og kartlegging
+
+### Nettverkstopologi
+
+Nettverket består av følgende komponenter:
+
+- Skolens Ethernet-forbindelse
+- Ruter
+- Switch
+- Windows Server 2025
+- Windows 11-klient
+
+Serveren og klienten er koblet til samme lokale nettverk via switchen.
+
+### Nettverksplan
+
+| Enhet / innstilling | Planlagt verdi |
+|---|---|
+| Servernavn | SERVER01 |
+| Klientnavn | CLIENT01 |
+| Domenenavn | ad.lab |
+| NetBIOS-navn | AD |
+| Server-IP | 192.168.0.10 |
+| Klient-IP | 192.168.0.20 |
+| Nettverksmaske | 255.255.255.0 |
+| Standard gateway | 192.168.0.1 |
+| DNS-server for klient | 192.168.0.10 |
+
+IP-adressene er planlagt som statiske adresser utenfor ruterens DHCP-område.
+
+---
+
+## Sjekkpunkt 1 – Klargjøring av Windows Server
+
+### Operativsystem
+
+- Operativsystem: Windows Server 2025 Standard
+- OS Build: 26100
+- Opprinnelig maskinnavn: WIN-06JG1A8Q114
+- Nytt maskinnavn: SERVER01
+
+### Endring av servernavn
+
+Servernavnet ble endret med PowerShell:
+
+`Rename-Computer -NewName "SERVER01"`
+
+En omstart var nødvendig for at det nye navnet skulle bli aktivt.
+
+Etter omstart ble navnet kontrollert med:
+
+`hostname`
+
+Resultat: SERVER01.
+
+### Konfigurering av statisk IP
+
+Serveren fikk følgende nettverksinnstillinger:
+
+| Innstilling | Verdi |
+|---|---|
+| IPv4-adresse | 192.168.0.10 |
+| Subnet mask | 255.255.255.0 |
+| Default gateway | 192.168.0.1 |
+| DHCP | Deaktivert |
+| DNS (midlertidig) | 192.168.0.1 |
+
+### Feilsøking – Manglende internettilgang etter statisk IP
+
+**Symptom:**
+
+Etter at serveren fikk statisk IP-adresse, viste Windows at den var tilkoblet nettverket, men nettsider som YouTube kunne ikke åpnes.
+
+**Hypotese:**
+
+Problemet kunne skyldes DNS-konfigurasjonen.
+
+**Tester:**
+
+- `ping 192.168.0.1` – 0 % pakketap.
+- `ping 1.1.1.1` – 0 % pakketap.
+- `nslookup youtube.com` – feilet.
+
+**Funn:**
+
+Serveren hadde kontakt med ruteren og internett via IP-adresse, men DNS-oppslag fungerte ikke. Windows brukte DNS-adressen `fec0:0:0:ffff::1`.
+
+**Løsning:**
+
+DNS-serveren ble endret via Windows-nettverksinnstillinger til:
+
+`192.168.0.1`
+
+**Retest:**
+
+Internettilgangen fungerte igjen, og serveren kunne åpne nettsider.
+
+**Læringspunkt:**
+
+DNS oversetter domenenavn til IP-adresser. En maskin kan ha fungerende nettverksforbindelse og internettilgang via IP, men likevel ikke kunne åpne nettsider dersom DNS ikke fungerer.
+
+---
+
+## Sjekkpunkt 2 – Installasjon og opprettelse av Active Directory
+
+### Installasjon av serverroller
+
+Via Server Manager → Manage → Add Roles and Features ble følgende roller installert:
+
+1. Active Directory Domain Services (AD DS)
+2. DNS Server
+
+Installasjonen ble utført med Role-based or feature-based installation.
+
+### Opprettelse av nytt domene
+
+Serveren ble promotert til domenekontroller via:
+
+Server Manager → Notifications → Promote this server to a domain controller.
+
+Følgende valg ble gjort:
+
+| Innstilling | Valg |
+|---|---|
+| Deployment Configuration | Add a new forest |
+| Root domain name | ad.lab |
+| NetBIOS name | AD |
+| Forest functional level | Windows Server 2025 |
+| Domain functional level | Windows Server 2025 |
+| DNS Server | Aktivert |
+| Global Catalog | Aktivert |
+| Read Only Domain Controller | Deaktivert |
+| DNS Delegation | Ikke opprettet |
+
+### Lagringsplasseringer
+
+Standardplasseringene ble beholdt:
+
+| Komponent | Plassering |
+|---|---|
+| Active Directory database | C:\Windows\NTDS |
+| Log files | C:\Windows\NTDS
+
+## Kontroll av Active Directory og DNS på SERVER01
+
+Etter installasjonen av Active Directory Domain Services (AD DS) og DNS utførte jeg flere kontroller for å bekrefte at domenekontrolleren fungerte som forventet.
+
+### 1. Kontroll av nødvendige tjenester
+
+Jeg brukte følgende PowerShell-kommando:
+
+```powershell
+Get-Service DNS,NTDS,Netlogon,KDC,DFSR
+```
+
+Alle fem tjenestene hadde status `Running`.
+
+Dette bekreftet at de grunnleggende tjenestene for Active Directory, DNS, Kerberos, Netlogon og SYSVOL-replikering var startet.
+
+### 2. Kontroll av domenekontrolleren
+
+Jeg kjørte:
+
+```powershell
+dcdiag /test:Advertising /test:Services /test:SysVolCheck /test:NetLogons
+```
+
+Alle testene bestod:
+
+- Connectivity
+- Advertising
+- SysVolCheck
+- NetLogons
+- Services
+
+Dette bekreftet at SERVER01 annonserte seg som domenekontroller, og at nødvendige tjenester og SYSVOL var tilgjengelige.
+
+### 3. Kontroll av DNS på SERVER01
+
+Jeg kontrollerte hvilken DNS-server SERVER01 brukte:
+
+```powershell
+Get-DnsClientServerAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4
+```
+
+Resultatet viste:
+
+```text
+127.0.0.1
+```
+
+Dette betyr at serveren bruker sin egen DNS-tjeneste.
+
+Deretter kontrollerte jeg DNS-sonene:
+
+```powershell
+Get-DnsServerZone
+```
+
+Følgende viktige soner ble funnet:
+
+- `ad.lab`
+- `_msdcs.ad.lab`
+
+Begge sonene var Active Directory-integrerte (`IsDsIntegrated = True`).
+
+### 4. Test av DNS-oppslag på SERVER01
+
+Jeg testet om serverens eget domenenavn kunne slås opp:
+
+```powershell
+Resolve-DnsName SERVER01.ad.lab
+```
+
+Resultatet viste IPv4-adressen:
+
+```text
+192.168.0.10
+```
+
+Jeg testet også LDAP-tjenesten gjennom et SRV-oppslag:
+
+```powershell
+Resolve-DnsName -Type SRV _ldap._tcp.dc._msdcs.ad.lab
+```
+
+Oppslaget fant `server01.ad.lab` på port `389`.
+
+**Resultat:** DNS-sonene og nødvendige DNS-oppføringer for Active Directory fungerte.
+
+## Klientoppsett – CLIENT01 (Windows 11)
+
+Klientmaskinen er en bærbar PC med Windows 11. Det faktiske datamaskinnavnet er `ThomasSkole`, men i prosjektdokumentasjonen refereres den til som `CLIENT01`.
+
+### 5. Kontroll av nettverk på klienten
+
+Jeg brukte kommandoen:
+
+```powershell
+ipconfig
+```
+
+Klienten hadde følgende nettverksinnstillinger:
+
+| Innstilling | Verdi |
+|---|---|
+| IPv4-adresse | 192.168.0.11 |
+| Nettverksmaske | 255.255.255.0 |
+| Standard gateway | 192.168.0.1 |
+
+Klienten var koblet til samme lokale nettverk som SERVER01.
+
+### 6. Konfigurering av DNS på klienten
+
+For at klienten skulle kunne finne Active Directory-domenet, måtte DNS peke til SERVER01.
+
+Jeg brukte:
+
+```powershell
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses "192.168.0.10"
+```
+
+Deretter kontrollerte jeg innstillingen med:
+
+```powershell
+Get-DnsClientServerAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4
+```
+
+Resultatet viste at DNS-serveren var `192.168.0.10`.
+
+### 7. Testing av nettverkskontakt og DNS
+
+Jeg testet forbindelsen til serveren:
+
+```powershell
+ping 192.168.0.10
+```
+
+Resultatet var fire mottatte pakker og 0 % pakketap.
+
+Deretter testet jeg DNS-oppslaget:
+
+```powershell
+nslookup ad.lab
+```
+
+Resultatet viste at domenet `ad.lab` ble funnet på IP-adressen `192.168.0.10`.
+
+### 8. Finne domenekontrolleren fra klienten
+
+Til slutt brukte jeg:
+
+```powershell
+nltest /dsgetdc:ad.lab
+```
+
+Kommandoen fant følgende domenekontroller:
+
+```text
+DC:          \\SERVER01.ad.lab
+Address:     \\192.168.0.10
+Dom Name:    ad.lab
+Forest Name: ad.lab
+```
+
+Kommandoen ble fullført uten feil.
+
+**Resultat:** Klienten kunne kommunisere med SERVER01, utføre DNS-oppslag og finne domenekontrolleren for `ad.lab`.
+
+### Oppsummering
+
+Kontrollene viste at:
+
+- AD DS og DNS fungerer på SERVER01.
+- Nødvendige Active Directory-tjenester kjører.
+- DNS-sonene for domenet finnes.
+- Klienten har nettverkskontakt med serveren.
+- Klienten bruker riktig DNS-server.
+- Klienten kan finne domenekontrolleren gjennom Active Directory.
+
+Neste planlagte steg er å melde CLIENT01 inn i domenet `ad.lab`.
