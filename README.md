@@ -347,3 +347,46 @@ Ved kontroll av NTFS-rettighetene ble det observert at den innebygde gruppen `BU
 Dette er ikke vurdert som et sikkerhetsproblem i dette labmiljøet, siden serveren kun brukes av meg og ikke har andre vanlige lokale brukere. Jeg er likevel klar over at denne standardrettigheten kan gi andre lokale brukere lesetilgang dersom slike kontoer senere opprettes.
 
 Den planlagte tilgangsstyringen gjennom AD-gruppene er fortsatt satt opp med `DL_Felles_Les` som egen lesetilgangsgruppe.er aktiv.
+
+### Opprettelse av fellesmappe og tilgangsstyring med AGDLP
+
+Det ble opprettet en mappe på serveren med plasseringen `C:\Felles`. Mappen ble deretter delt på nettverket med navnet `Felles`, slik at klientmaskinen kunne nå den via nettverksstien:
+
+`\\SERVER01\Felles`
+
+**Oppsett av tilgangsgrupper**
+
+Tilgangsstyringen ble bygget opp etter AGDLP-prinsippet:
+
+- Bob Billy ble lagt til i den globale sikkerhetsgruppen `GG_Users`.
+- `GG_Users` ble lagt inn i den domenelokale gruppen `DL_Felles_Les`.
+- `DL_Felles_Les` ble gitt lesetilgang til fellesmappen.
+
+**NTFS-rettigheter**
+
+Gruppen `AD\DL_Felles_Les` ble tildelt Read & Execute (RX) på `C:\Felles`. Rettighetene ble satt til å arves av filer og undermapper.
+
+**Feilsøking av nettverkstilgang**
+
+Ved første forsøk på å åpne `\\SERVER01\Felles` fra klientmaskinen fikk Bob Billy beskjed om at han ikke hadde tillatelse til å åpne mappen.
+
+Vi startet systematisk feilsøking ved å undersøke både NTFS-rettighetene og SMB-delingsrettighetene.
+
+1. NTFS-rettighetene ble kontrollert med `icacls C:\Felles`. Resultatet viste at `AD\DL_Felles_Les` hadde korrekt lesetilgang.
+2. SMB-delingsrettighetene ble kontrollert med `Get-SmbShareAccess -Name "Felles"`.
+3. Kontrollresultatet viste at bare `AD\Domain Admins` hadde tilgang til nettverksdelingen. `AD\DL_Felles_Les` manglet derfor nødvendig tilgang på delingsnivå.
+
+**Løsning**
+
+Vi la til lesetilgang for den domenelokale gruppen med følgende kommando:
+
+`Grant-SmbShareAccess -Name "Felles" -AccountName "AD\DL_Felles_Les" -AccessRight Read -Force`
+
+Etterpå ble SMB-rettighetene kontrollert på nytt. Resultatet viste:
+
+- `AD\Domain Admins`: Full
+- `AD\DL_Felles_Les`: Read
+
+**Retest og resultat**
+
+Vi gikk tilbake til Windows 11-klientmaskinen og forsøkte å åpne `
