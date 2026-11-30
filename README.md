@@ -337,4 +337,13 @@ Det ble opprettet en vanlig domenebruker i Active Directory med følgende inform
 
 Brukeren ble opprettet med PowerShell ved hjelp av `New-ADUser`. Deretter ble det satt et passord med `Set-ADAccountPassword`, og kontoen ble aktivert med `Enable-ADAccount`.
 
-Til slutt ble kontoen kontrollert med `Get-ADUser`. Resultatet viste `Enabled = True`, som bekrefter at brukerkontoen er aktiv.
+Til slutt ble kontoen kontrollert med `Get-ADUser`. Resultatet viste `Enabled = True`, som bekrefter at brukerkontoen 
+
+
+**Merknad om arvede NTFS-rettigheter**
+
+Ved kontroll av NTFS-rettighetene ble det observert at den innebygde gruppen `BUILTIN\Users` også har arvet lesetilgang til mappen `C:\Felles`.
+
+Dette er ikke vurdert som et sikkerhetsproblem i dette labmiljøet, siden serveren kun brukes av meg og ikke har andre vanlige lokale brukere. Jeg er likevel klar over at denne standardrettigheten kan gi andre lokale brukere lesetilgang dersom slike kontoer senere opprettes.
+
+Den planlagte tilgangsstyringen gjennom AD-gruppene er fortsatt satt opp med `DL_Felles_Les` som egen lesetilgangsgruppe.er aktiv.
