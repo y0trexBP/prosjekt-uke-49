@@ -422,3 +422,45 @@ En omstart av klientmaskinen ble senere brukt til å avslutte den eksisterende S
 Testene viste at tilgangsstyringen fungerte etter hensikten. Bob Billy fikk tilgang gjennom gruppemedlemskapet i AGDLP-strukturen, mens Kari Kontroll ble nektet tilgang fordi hun ikke var medlem av tilgangsgruppene.
 
 Dette bekrefter at både gruppemedlemskap og SMB-/NTFS-rettigheter bidrar til å styre tilgangen til fellesmappen.
+
+### Gruppepolicy – Automatisk skjermsparer og sikker låsing
+
+Det ble opprettet en egen OU kalt `OU_TestUsers` i Active Directory. Brukeren Kari Kontroll ble flyttet fra `OU_Users` til denne OU-en for å kunne teste gruppepolicy uten å påvirke øvrige brukere.
+
+En ny Group Policy Object med navnet `GPO_TestUsers_Security` ble opprettet og koblet til `OU_TestUsers`.
+
+Følgende brukerinnstillinger ble konfigurert:
+
+| Policyinnstilling | Konfigurasjon |
+|---|---|
+| Enable screen saver | Enabled |
+| Screen saver timeout | 600 sekunder |
+| Password protect the screen saver | Enabled |
+
+**Testing fra CLIENT01**
+
+Jeg logget inn på Windows 11-klienten med domenebrukeren `AD\kari.kontroll`.
+
+Kommandoen `gpupdate /force` ble kjørt for å hente og behandle oppdaterte gruppepolicyer.
+
+Deretter ble `gpresult /r /scope:user` brukt til å kontrollere anvendte brukerpolicyer. Resultatet viste `GPO_TestUsers_Security` under Applied Group Policy Objects.
+
+Registerverdiene ble kontrollert med:
+
+`reg query "HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop"`
+
+Resultatet viste:
+
+- `ScreenSaveActive = 1`
+- `ScreenSaveTimeOut = 600`
+- `ScreenSaverIsSecure = 1`
+
+**Praktisk funksjonstest**
+
+Klienten ble låst med hurtigtasten `Win + L`. Ved forsøk på å gå tilbake til brukerøkten krevde Windows passord.
+
+**Konklusjon**
+
+Testene bekreftet at gruppepolicyen ble anvendt på riktig domenebruker, og at de konfigurerte registerverdiene var til stede på klientmaskinen. Den praktiske testen bekreftet at brukerøkten krevde autentisering etter låsing.
+
+Automatisk aktivering etter 600 sekunder er konfigurert, men er ikke separat tidsmålt i denne testen.
