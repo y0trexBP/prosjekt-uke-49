@@ -390,3 +390,35 @@ Etterpå ble SMB-rettighetene kontrollert på nytt. Resultatet viste:
 **Retest og resultat**
 
 Vi gikk tilbake til Windows 11-klientmaskinen og forsøkte å åpne `
+
+### Test av tilgangsstyring med to domenebrukere
+
+For å kontrollere at tilgangsstyringen på fellesmappen fungerte som planlagt, ble det gjennomført tester fra Windows 11-klienten CLIENT01 med to forskjellige domenebrukere.
+
+**Test 1 – Bob Billy**
+
+Bob Billy var medlem av den globale sikkerhetsgruppen `GG_Users`, som igjen var medlem av den domenelokale gruppen `DL_Felles_Les`.
+
+Fra CLIENT01 ble fellesmappen åpnet via `\\SERVER01\Felles` med legitimasjonen `AD\bob.billy`.
+
+**Resultat:** Tilgang ble gitt. Bob Billy kunne åpne fellesmappen.
+
+**Test 2 – Kari Kontroll**
+
+Kari Kontroll var en aktiv domenebruker, men var kun medlem av standardgruppen `Domain Users`. Hun var ikke medlem av `GG_Users` eller `DL_Felles_Les`.
+
+Fra CLIENT01 ble det forsøkt å åpne den samme fellesmappen med legitimasjonen `AD\kari.kontroll`.
+
+**Resultat:** Tilgang ble avslått av Windows.
+
+**Kontroll av SMB-tilkobling**
+
+PowerShell-kommandoen `Get-SmbConnection` ble brukt til å kontrollere hvilken legitimasjon Windows benyttet. Resultatet viste `AD\kari.kontroll` for SMB-tilkoblingen til `Felles`, noe som bekreftet at testen ble utført med riktig konto.
+
+En omstart av klientmaskinen ble senere brukt til å avslutte den eksisterende SMB-økten før testen med Bob Billy.
+
+**Konklusjon**
+
+Testene viste at tilgangsstyringen fungerte etter hensikten. Bob Billy fikk tilgang gjennom gruppemedlemskapet i AGDLP-strukturen, mens Kari Kontroll ble nektet tilgang fordi hun ikke var medlem av tilgangsgruppene.
+
+Dette bekrefter at både gruppemedlemskap og SMB-/NTFS-rettigheter bidrar til å styre tilgangen til fellesmappen.
