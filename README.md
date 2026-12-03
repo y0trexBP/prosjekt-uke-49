@@ -464,3 +464,148 @@ Klienten ble låst med hurtigtasten `Win + L`. Ved forsøk på å gå tilbake ti
 Testene bekreftet at gruppepolicyen ble anvendt på riktig domenebruker, og at de konfigurerte registerverdiene var til stede på klientmaskinen. Den praktiske testen bekreftet at brukerøkten krevde autentisering etter låsing.
 
 Automatisk aktivering etter 600 sekunder er konfigurert, men er ikke separat tidsmålt i denne testen.
+
+
+## Fine-Grained Password Policy (PSO)
+
+### Formål
+
+Formålet med denne delen var å konfigurere en egen passordpolicy for testbrukeren Kari Kontroll. Dette ble gjort ved hjelp av Fine-Grained Password Policy (PSO) i Active Directory.
+
+En PSO gjør det mulig å gi bestemte brukere eller sikkerhetsgrupper andre passordkrav enn standardpolicyen for domenet. I dette prosjektet ble policyen knyttet direkte til brukeren `kari.kontroll`.
+
+### Undersøkelse av standard passordpolicy
+
+Før jeg opprettet en egen policy, undersøkte jeg domenets eksisterende passordinnstillinger med PowerShell:
+
+```powershell
+Get-ADDefaultDomainPasswordPolicy
+```
+
+Undersøkelsen viste blant annet at standardpolicyen hadde minimumslengde på 7 tegn, kompleksitetskrav aktivert og passordhistorikk på 24 passord. Kontolåsing var ikke aktivert, siden terskelverdien var satt til 0.
+
+Jeg valgte å opprette en separat policy for testbrukeren i stedet for å endre standardpolicyen for hele domenet.
+
+### Opprettelse av PSO
+
+Jeg opprettet en ny Fine-Grained Password Policy med navnet `PSO_TestUsers_Security`.
+
+Følgende innstillinger ble konfigurert:
+
+| Innstilling | Verdi |
+|---|---:|
+| Minimum passordlengde | 12 tegn |
+| Kompleksitetskrav | Aktivert |
+| Passordhistorikk | 24 passord |
+| Maksimal passordalder | 90 dager |
+| Minimum passordalder | 1 dag |
+| Kontolåsing etter | 5 feilaktige forsøk |
+| Låsevarighet | 15 minutter |
+| Observasjonsvindu | 15 minutter |
+| Reversibel kryptering | Deaktivert |
+| Prioritet (Precedence) | 10 |
+
+Policyen ble opprettet med følgende PowerShell-kommando:
+
+```powershell
+New-ADFineGrainedPasswordPolicy `
+-Name "PSO_TestUsers_Security" `
+-Precedence 10 `
+-MinPasswordLength 12 `
+-ComplexityEnabled $true `
+-PasswordHistoryCount 24 `
+-MaxPasswordAge "90.00:00:00" `
+-MinPasswordAge "1.00:00:00" `
+-LockoutThreshold 5 `
+-LockoutDuration "00:15:00" `
+-LockoutObservationWindow "00:15:00"
+```
+
+### Tilknytning til bruker
+
+En viktig detalj med Fine-Grained Password Policy er at den ikke kan knyttes direkte til en OU. Den må knyttes til bestemte brukere eller støttede sikkerhetsgrupper.
+
+Jeg valgte derfor å knytte policyen direkte til testbrukeren `kari.kontroll`:
+
+```powershell
+Add-ADFineGrainedPasswordPolicySubject `
+-Identity "PSO_TestUsers_Security" `
+-Subjects "kari.kontroll"
+```
+
+Deretter kontrollerte jeg hvilken policy brukeren faktisk fikk:
+
+```powershell
+Get-ADUserResultantPasswordPolicy -Identity "kari.kontroll"
+```
+
+Resultatet viste at `PSO_TestUsers_Security` var den effektive policyen for Kari, med minimum 12 tegn, kompleksitetskrav aktivert og kontolåsing etter fem feilaktige forsøk.
+
+### Feilsøking og korrigering
+
+Under kontrollen oppdaget jeg at `ReversibleEncryptionEnabled` hadde verdien `True` i den effektive policyen. Dette var ikke ønsket, siden reversibel passordkryptering kan gjøre det mulig å gjenopprette passord i lesbar form.
+
+Jeg undersøkte og korrigerte innstillingen med:
+
+```powershell
+Set-ADFineGrainedPasswordPolicy `
+-Identity "PSO_TestUsers_Security" `
+-ReversibleEncryptionEnabled $false
+```
+
+Etter korrigeringen kontrollerte jeg den effektive policyen på nytt. Resultatet viste:
+
+```text
+ReversibleEncryptionEnabled : False
+```
+
+Dermed var innstillingen korrigert og verifisert.
+
+### Praktisk test av passordkrav
+
+For å undersøke om passordpolicyen faktisk ble håndhevet, forsøkte jeg å sette et testpassord som var kortere enn minimumskravet på 12 tegn.
+
+Jeg brukte følgende PowerShell-kommandoer:
+
+```powershell
+$TestPassword = ConvertTo-SecureString "KortTest1!" -AsPlainText -Force
+
+Set-ADAccountPassword -Identity "kari.kontroll" -NewPassword $TestPassword
+```
+
+Active Directory avviste forsøket med følgende feilmelding:
+
+```text
+The password does not meet the length, complexity, or history requirement of the domain.
+```
+
+Dette viste at Active Directory håndhevet passordkravene. Siden testpassordet var kortere enn 12 tegn, var minimumslengden den forventede årsaken til avvisningen.
+
+Det eksisterende passordet ble ikke endret.
+
+### Kontroll etter testen
+
+Etter forsøket kontrollerte jeg brukerens kontostatus:
+
+```powershell
+Get-ADUser -Identity "kari.kontroll" -Properties LockedOut,PasswordLastSet |
+Select-Object Name,LockedOut,PasswordLastSet
+```
+
+Resultatet viste:
+
+- Bruker: Kari Kontroll
+- LockedOut: False
+- PasswordLastSet: 12/3/2026 11:04:04 AM
+
+Kontoen var ikke låst, og tidspunktet for siste passordendring var uendret.
+
+### Resultat og vurdering
+
+Fine-Grained Password Policy ble opprettet, knyttet til riktig testbruker og kontrollert gjennom Active Directory.
+
+Den effektive policyen viste de planlagte innstillingene, inkludert at reversibel kryptering var deaktivert. Den praktiske testen viste også at et passord som var kortere enn minimumskravet, ble avvist.
+
+Jeg oppdaget og rettet en uønsket sikkerhetsinnstilling underveis. Dette viste hvor viktig det er å kontrollere den effektive konfigurasjonen, og ikke bare anta at innstillingene er riktige fordi opprettelsen av policyen gikk gjennom uten feil.
+
+**Konklusjon:** Fine-Grained Password Policy fungerer som planlagt for testbrukeren Kari Kontroll. Passordkravene er konfigurert og verifisert, og testkontoen er fortsatt tilgjengelig etter testen.
