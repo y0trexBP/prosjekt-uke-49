@@ -732,3 +732,156 @@ Klienten fikk tilgang til den delte mappen. Dette bekreftet at SMB-tilkoblingen 
 Alle fire kontrollene ble gjennomført med forventet sluttresultat. Den første feilen ved kontroll av sikker kanal skyldtes manglende tilgang til å utføre kontrollen, og ikke en bekreftet feil i domenet. Ved å starte PowerShell som administrator kunne kontrollen gjennomføres.
 
 Testene viste at DNS, domenekontrolleroppdagelse, sikker kanal og tilgang til den delte mappen fungerte.
+
+### Kontrollert omstart av SERVER01
+
+**Formål**
+
+Formålet var å kontrollere at Windows Server 2025 startet normalt etter en omstart, og at Active Directory, DNS, nettverkstilkobling og fildeling fortsatt fungerte etter oppstart.
+
+**Gjennomføring**
+
+SERVER01 ble startet kontrollert på nytt ved hjelp av PowerShell-kommandoen:
+
+`Restart-Computer`
+
+CLIENT01 ble stående på og tilkoblet nettverket mens serveren startet på nytt.
+
+Etter at SERVER01 var ferdig startet, ble flere kontroller gjennomført.
+
+**Test 1 – Kontroll av sentrale tjenester**
+
+Følgende kommando ble kjørt på SERVER01:
+
+`Get-Service DNS,NTDS,Netlogon,KDC,DFSR`
+
+Alle fem tjenestene hadde status `Running`:
+
+- DNS – DNS Server
+- NTDS – Active Directory Domain Services
+- Netlogon
+- KDC – Kerberos Key Distribution Center
+- DFSR – DFS Replication
+
+Dette viste at de sentrale domenetjenestene hadde startet normalt.
+
+**Resultat: Bestått.**
+
+**Test 2 – Diagnostikk av domenekontroller**
+
+Følgende kommando ble kjørt:
+
+`dcdiag /test:Advertising /test:Services /test:SysVolCheck /test:NetLogons`
+
+Alle de valgte testene ble bestått:
+
+- Connectivity
+- Advertising
+- SysVolCheck
+- NetLogons
+- Services
+
+Dette bekreftet at domenekontrolleren annonserte seg korrekt, og at de kontrollerte domenetjenestene fungerte.
+
+**Resultat: Bestått.**
+
+**Test 3 – DNS etter omstart**
+
+Følgende kommando ble kjørt:
+
+`Resolve-DnsName SERVER01.ad.lab`
+
+Resultatet viste:
+
+- IPv4: `192.168.0.10`
+- IPv6: `fe80::22d5:7178:e4e1:9093`
+
+Serverens domenenavn pekte fortsatt til riktig IPv4-adresse.
+
+**Resultat: Bestått.**
+
+**Test 4 – Klientens kontakt med domenekontroller**
+
+På CLIENT01 ble følgende kommando kjørt:
+
+`nltest /dsgetdc:ad.lab`
+
+Resultatet viste at klienten fant:
+
+- Domenekontroller: `SERVER01.ad.lab`
+- Adresse: `192.168.0.10`
+- Domene: `ad.lab`
+
+Kommandoen ble avsluttet med `The command completed successfully`.
+
+**Resultat: Bestått.**
+
+**Test 5 – Kontroll av sikker kanal etter omstart**
+
+På CLIENT01 ble følgende kommando kjørt:
+
+`nltest /sc_verify:ad.lab`
+
+Resultatet viste:
+
+- Authentication Service: Kerberos
+- Trusted DC Name: `SERVER01.ad.lab`
+- Connection Status: `NERR_Success`
+- Trust Verification Status: `NERR_Success`
+
+Dette bekreftet at klientens sikre kanal mot domenet fungerte etter omstarten.
+
+**Resultat: Bestått.**
+
+**Test 6 – Tilgang til fildeling etter omstart**
+
+Fra CLIENT01 ble nettverksressursen åpnet på nytt:
+
+`\\SERVER01\Felles`
+
+Domenebrukeren `AD\bob.billy` fikk tilgang til mappen.
+
+Dette bekreftet at fildelingen fortsatt fungerte etter at serveren var startet på nytt.
+
+**Resultat: Bestått.**
+
+**Test 7 – Kontroll av SMB-rettigheter**
+
+På SERVER01 ble følgende kommando kjørt:
+
+`Get-SmbShareAccess -Name "Felles"`
+
+Resultatet viste:
+
+- `AD\Domain Admins` – Full
+- `AD\DL_Felles_Les` – Read
+
+SMB-rettighetene var dermed fortsatt konfigurert som planlagt.
+
+**Resultat: Bestått.**
+
+**Test 8 – Kontroll av Active Directory-domenet**
+
+Følgende kommando ble kjørt:
+
+`Get-ADDomain`
+
+Resultatet bekreftet:
+
+- DNSRoot: `ad.lab`
+- NetBIOSName: `AD`
+- DomainMode: `Windows2025Domain`
+- Forest: `ad.lab`
+- PDCEmulator: `SERVER01.ad.lab`
+- RIDMaster: `SERVER01.ad.lab`
+- InfrastructureMaster: `SERVER01.ad.lab`
+
+Alle de tre viste FSMO-rollene lå på SERVER01, noe som var forventet i dette enkeltservermiljøet.
+
+**Resultat: Bestått.**
+
+**Konklusjon**
+
+Den kontrollerte omstarten ble gjennomført uten observerte problemer. Alle de undersøkte domenetjenestene startet normalt, diagnostikktestene ble bestått, klienten fant domenekontrolleren, og sikker kanal og fildeling fungerte etter omstarten.
+
+Dette viste at servermiljøet var stabilt gjennom en kontrollert omstart, og at klienten kunne fortsette å bruke domenet og den delte ressursen etterpå.
