@@ -652,3 +652,83 @@ En hendelse med følgende verdier ble undersøkt:
 Event ID 4625 viser at en pålogging mislyktes. Logon Type 3 viser at det var en nettverkspålogging. Kildeadressen `192.168.0.11` samsvarte med IP-adressen til klientmaskinen CLIENT01.
 
 Statuskoden `0xc000006d` angir en generell innloggingsfeil, mens Sub Status `0xc000006
+
+
+### Systematisk feilsøking og verifisering
+
+**Formål**
+
+Formålet var å kontrollere kommunikasjonen mellom CLIENT01 og SERVER01, og undersøke om DNS, Active Directory, sikker kanal og fildeling fungerte som forventet.
+
+Testene ble gjennomført trinnvis. Resultatene ble vurdert før neste kontroll ble utført.
+
+**Test 1 – DNS-oppslag**
+
+På CLIENT01 ble følgende kommando kjørt:
+
+`Resolve-DnsName SERVER01.ad.lab`
+
+Resultatet viste at `SERVER01.ad.lab` ble oversatt til IPv4-adressen `192.168.0.10`.
+
+Dette bekreftet at klienten kunne finne serveren gjennom DNS.
+
+**Resultat: Bestått.**
+
+**Test 2 – Finne domenekontroller**
+
+Følgende kommando ble kjørt:
+
+`nltest /dsgetdc:ad.lab`
+
+Resultatet viste:
+
+- DC: `SERVER01.ad.lab`
+- Address: `192.168.0.10`
+- Dom Name: `ad.lab`
+- Forest Name: `ad.lab`
+
+Kommandoen ble avsluttet med `The command completed successfully`.
+
+Dette bekreftet at klienten fant riktig domenekontroller.
+
+**Resultat: Bestått.**
+
+**Test 3 – Kontroll av sikker kanal**
+
+Følgende kommando ble kjørt:
+
+`nltest /sc_verify:ad.lab`
+
+Det første forsøket ga feilmeldingen:
+
+`ERROR_ACCESS_DENIED (0x5)`
+
+En mulig årsak var manglende administratorrettigheter til å utføre kontrollen. PowerShell ble derfor startet med administratorrettigheter, og kommandoen ble kjørt på nytt.
+
+Det andre forsøket ga:
+
+- Trusted DC Name: `SERVER01.ad.lab`
+- Trusted DC Connection Status: `NERR_Success`
+- Trust Verification Status: `NERR_Success`
+
+Dette bekreftet at klienten hadde en fungerende sikker kanal mot domenekontrolleren.
+
+**Resultat: Bestått etter ny test med administratorrettigheter.**
+
+**Test 4 – Tilgang til delt mappe**
+
+Fra CLIENT01 ble følgende nettverksadresse åpnet:
+
+`\\SERVER01\Felles`
+
+Det ble benyttet domenebrukeren `AD\bob.billy`.
+
+Klienten fikk tilgang til den delte mappen. Dette bekreftet at SMB-tilkoblingen og tilgangsrettighetene fungerte.
+
+**Resultat: Bestått.**
+
+**Samlet vurdering**
+
+Alle fire kontrollene ble gjennomført med forventet sluttresultat. Den første feilen ved kontroll av sikker kanal skyldtes manglende tilgang til å utføre kontrollen, og ikke en bekreftet feil i domenet. Ved å starte PowerShell som administrator kunne kontrollen gjennomføres.
+
+Testene viste at DNS, domenekontrolleroppdagelse, sikker kanal og tilgang til den delte mappen fungerte.
