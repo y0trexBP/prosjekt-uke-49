@@ -885,3 +885,19 @@ Alle de tre viste FSMO-rollene lå på SERVER01, noe som var forventet i dette e
 Den kontrollerte omstarten ble gjennomført uten observerte problemer. Alle de undersøkte domenetjenestene startet normalt, diagnostikktestene ble bestått, klienten fant domenekontrolleren, og sikker kanal og fildeling fungerte etter omstarten.
 
 Dette viste at servermiljøet var stabilt gjennom en kontrollert omstart, og at klienten kunne fortsette å bruke domenet og den delte ressursen etterpå.
+
+### Sluttkontroll og akseptansetest
+
+Etter omstart av SERVER01 gjennomførte jeg en avsluttende kontroll av domenet, sikkerhetsinnstillingene og filområdet.
+
+Jeg kontrollerte at domenet fortsatt hadde riktig konfigurasjon, og at AD DS-, DNS- og øvrige nødvendige tjenester fungerte. Klienten fant SERVER01 som domenekontroller, og kontroll av den sikre domenekanalen ga `NERR_Success`.
+
+Jeg kontrollerte medlemskapet i sikkerhetsgruppene. Bob Billy var medlem av `GG_Users`, som igjen var medlem av `DL_Felles_Les`. Kari Kontroll var ikke medlem av `GG_Users`. Dette samsvarte med de praktiske tilgangstestene: Bob fikk åpnet `\\SERVER01\Felles`, mens Kari ble nektet tilgang.
+
+Jeg kontrollerte også at `GPO_TestUsers_Security` eksisterte og var koblet til `OU_TestUsers`. Tidligere tester på klienten hadde bekreftet at GPO-en ble anvendt på Kari, og at skjermsparerinnstillingene var registrert med de forventede verdiene.
+
+Den effektive passordpolicyen for Kari ble kontrollert på nytt. `PSO_TestUsers_Security` var fortsatt tilordnet kontoen, med minimum 12 tegn, kompleksitetskrav aktivert, passordhistorikk på 24 og kontosperring etter fem mislykkede forsøk.
+
+Til slutt kontrollerte jeg SMB-rettighetene på delingen `Felles`. `AD\Domain Admins` hadde full tilgang, mens `AD\DL_Felles_Les` hadde lesetilgang.
+
+**Resultat:** De kontrollerte delene av løsningen fungerte som forventet etter omstart. Tidligere praktiske tester bekreftet at tilgangsstyringen og sikkerhetspolicyene virket etter hensikten. Løsningen ble dermed vurdert som bestått i akseptansetesten.
