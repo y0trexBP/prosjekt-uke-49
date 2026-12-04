@@ -1,126 +1,183 @@
-# prosjekt-uke-49
 
-# Windows Server-prosjekt – Sjekkpunkt 0–2
+# Windows Server 2025 – Oppsett, konfigurasjon og sikkerhet
 
-## Sjekkpunkt 0 – Planlegging og kartlegging
+## 1. Innledning
 
-### Nettverkstopologi
+I dette prosjektet har jeg planlagt, konfigurert og testet et Windows Server 2025-miljø med Active Directory Domain Services (AD DS) og DNS. Målet har vært å opprette et fungerende domenenettverk der en Windows 11-klient kan kobles til domenet, autentisere domenebrukere og få tilgang til delte nettverksressurser basert på gruppemedlemskap.
 
-Nettverket består av følgende komponenter:
+Prosjektet er gjennomført på fysisk maskinvare. Jeg har brukt én stasjonær maskin med Windows Server 2025 som server og én bærbar maskin med Windows 11 som klient.
 
-- Skolens Ethernet-forbindelse
-- Ruter
-- Switch
-- Windows Server 2025
-- Windows 11-klient
+Under arbeidet har jeg også konfigurert sikkerhetsgrupper, fildeling, gruppepolicy og en egen passordpolicy for en testbruker. Jeg har gjennomført praktiske tester, undersøkt hendelser i Windows' sikkerhetslogg og kontrollert at løsningene fortsatt fungerte etter en kontrollert omstart av serveren.
 
-Serveren og klienten er koblet til samme lokale nettverk via switchen.
+Et viktig mål har vært å dokumentere både konfigurasjonen og arbeidsprosessen. Når det har oppstått feil, har jeg undersøkt mulige årsaker, gjennomført tester, rettet problemet og kontrollert resultatet på nytt.
 
-### Nettverksplan
+## 2. Mål for prosjektet
 
-| Enhet / innstilling | Planlagt verdi |
+Følgende mål ble lagt til grunn for arbeidet:
+
+- Klargjøre en fysisk maskin med Windows Server 2025.
+- Konfigurere serveren med fast IPv4-adresse.
+- Installere og konfigurere Active Directory Domain Services og DNS.
+- Opprette et nytt Active Directory-domene.
+- Koble en Windows 11-klient til domenet.
+- Opprette organisasjonsenheter, domenebrukere og sikkerhetsgrupper.
+- Bruke AGDLP-prinsippet for tilgangsstyring.
+- Opprette en delt mappe med kontrollert tilgang.
+- Opprette og teste en gruppepolicy for brukersikkerhet.
+- Opprette og teste en Fine-Grained Password Policy.
+- Undersøke vellykkede og mislykkede pålogginger i sikkerhetsloggen.
+- Gjennomføre systematisk feilsøking.
+- Kontrollere at domenet og delte ressurser fungerer etter omstart.
+
+Disse punktene beskriver målene jeg har arbeidet etter i prosjektet. De er ikke ment som en gjengivelse av en egen lærerutlevert kravspesifikasjon.
+
+## 3. Planlegging og nettverkstopologi
+
+### 3.1 Fysisk nettverkstopologi
+
+Prosjektet er gjennomført på skolens nettverk. Den fysiske tilkoblingen er satt opp slik:
+
+1. En Ethernet-kabel fra vegguttaket, som er tilkoblet skolens nettverk, går til ruteren.
+2. Fra ruteren går det en Ethernet-kabel videre til en switch.
+3. Fra switchen går én Ethernet-kabel til servermaskinen.
+4. Fra switchen går én Ethernet-kabel til klientmaskinen.
+
+SERVER01 og CLIENT01 er dermed koblet til samme lokale nettverk gjennom switchen.
+
+### 3.2 Nettverksplan
+
+Følgende adresser og navn ble valgt for prosjektet:
+
+| Enhet eller innstilling | Planlagt verdi |
 |---|---|
 | Servernavn | SERVER01 |
-| Klientnavn | CLIENT01 |
+| Klientens prosjektnavn | CLIENT01 |
+| Faktisk klientnavn i Windows | ThomasSkole |
 | Domenenavn | ad.lab |
 | NetBIOS-navn | AD |
 | Server-IP | 192.168.0.10 |
-| Klient-IP | 192.168.0.20 |
+| Klient-IP ved test | 192.168.0.11 |
 | Nettverksmaske | 255.255.255.0 |
 | Standard gateway | 192.168.0.1 |
 | DNS-server for klient | 192.168.0.10 |
 
-IP-adressene er planlagt som statiske adresser utenfor ruterens DHCP-område.
+Domenenavnet `ad.lab` og NetBIOS-navnet `AD` ble valgt av meg i forbindelse med prosjektet.
 
----
+Ruteren hadde adressen `192.168.0.1`. DHCP-området på ruteren var oppgitt til `192.168.0.100–192.168.0.199`. Serveren fikk derfor en fast adresse på `192.168.0.10`, utenfor dette området.
 
-## Sjekkpunkt 1 – Klargjøring av Windows Server
+Klienten hadde adressen `192.168.0.11` da nettverks- og domenetestene ble gjennomført. Jeg har ikke dokumentert at klientadressen ble satt manuelt som statisk, og omtaler den derfor som adressen klienten hadde under testene.
 
-### Operativsystem
+## 4. Klargjøring av Windows Server 2025
+
+### 4.1 Operativsystem og maskinnavn
+
+Servermaskinen hadde følgende utgangspunkt:
 
 - Operativsystem: Windows Server 2025 Standard
 - OS Build: 26100
-- Opprinnelig maskinnavn: WIN-06JG1A8Q114
-- Nytt maskinnavn: SERVER01
+- Opprinnelig maskinnavn: `WIN-06JG1A8Q114`
+- Nytt maskinnavn: `SERVER01`
 
-### Endring av servernavn
+For å gjøre serveren enklere å identifisere i nettverket endret jeg maskinnavnet med PowerShell:
 
-Servernavnet ble endret med PowerShell:
+```powershell
+Rename-Computer -NewName "SERVER01"
+```
 
-`Rename-Computer -NewName "SERVER01"`
+Serveren ble startet på nytt for at navneendringen skulle tre i kraft.
 
-En omstart var nødvendig for at det nye navnet skulle bli aktivt.
+Etter omstart kontrollerte jeg navnet med:
 
-Etter omstart ble navnet kontrollert med:
+```powershell
+hostname
+```
 
-`hostname`
+Resultatet viste `SERVER01`.
 
-Resultat: SERVER01.
+### 4.2 Konfigurering av statisk IP-adresse
 
-### Konfigurering av statisk IP
-
-Serveren fikk følgende nettverksinnstillinger:
+Serveren ble konfigurert med følgende nettverksinnstillinger:
 
 | Innstilling | Verdi |
 |---|---|
 | IPv4-adresse | 192.168.0.10 |
-| Subnet mask | 255.255.255.0 |
-| Default gateway | 192.168.0.1 |
+| Nettverksmaske | 255.255.255.0 |
+| Standard gateway | 192.168.0.1 |
 | DHCP | Deaktivert |
-| DNS (midlertidig) | 192.168.0.1 |
+| DNS i første oppsett | 192.168.0.1 |
 
-### Feilsøking – Manglende internettilgang etter statisk IP
+Den statiske IP-adressen ble satt med PowerShell:
 
-**Symptom:**
+```powershell
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress "192.168.0.10" -PrefixLength 24 -DefaultGateway "192.168.0.1"
+```
 
-Etter at serveren fikk statisk IP-adresse, viste Windows at den var tilkoblet nettverket, men nettsider som YouTube kunne ikke åpnes.
+I det første nettverksoppsettet brukte serveren ruteren som DNS-server.
 
-**Hypotese:**
+Etter at AD DS og DNS var installert og serveren var promotert til domenekontroller, ble serverens egen DNS-adresse satt til `127.0.0.1`. Dette gjør at serveren bruker sin egen DNS-tjeneste.
 
-Problemet kunne skyldes DNS-konfigurasjonen.
+### 4.3 Feilsøking – Manglende internettilgang etter statisk IP
 
-**Tester:**
+**Symptom**
 
-- `ping 192.168.0.1` – 0 % pakketap.
-- `ping 1.1.1.1` – 0 % pakketap.
-- `nslookup youtube.com` – feilet.
+Etter at serveren fikk statisk IP-adresse, viste Windows at den var tilkoblet nettverket. Likevel kunne jeg ikke åpne nettsider som YouTube.
 
-**Funn:**
+**Hypotese**
 
-Serveren hadde kontakt med ruteren og internett via IP-adresse, men DNS-oppslag fungerte ikke. Windows brukte DNS-adressen `fec0:0:0:ffff::1`.
+Problemet kunne skyldes feil DNS-konfigurasjon.
 
-**Løsning:**
+**Tester**
 
-DNS-serveren ble endret via Windows-nettverksinnstillinger til:
+Jeg gjennomførte følgende tester:
+
+```powershell
+ping 192.168.0.1
+ping 1.1.1.1
+nslookup youtube.com
+```
+
+Ping mot ruteren og `1.1.1.1` fungerte med 0 % pakketap. DNS-oppslaget mot `youtube.com` feilet.
+
+**Funn**
+
+Serveren hadde nettverkskontakt med ruteren og kunne nå en ekstern IP-adresse, men DNS-oppslag fungerte ikke. Windows viste DNS-adressen `fec0:0:0:ffff::1`.
+
+**Løsning**
+
+Jeg endret DNS-serveren i Windows sine nettverksinnstillinger til:
 
 `192.168.0.1`
 
-**Retest:**
+**Retest**
 
-Internettilgangen fungerte igjen, og serveren kunne åpne nettsider.
+Etter endringen fungerte internettilgangen igjen, og serveren kunne åpne nettsider.
 
-**Læringspunkt:**
+**Læringspunkt**
 
-DNS oversetter domenenavn til IP-adresser. En maskin kan ha fungerende nettverksforbindelse og internettilgang via IP, men likevel ikke kunne åpne nettsider dersom DNS ikke fungerer.
+Denne feilen viste forskjellen mellom nettverkskommunikasjon via IP-adresser og DNS-oppslag. En maskin kan ha fungerende nettverksforbindelse, men likevel ikke kunne åpne nettsider dersom DNS-konfigurasjonen er feil.
 
----
+## 5. Installasjon og konfigurering av Active Directory og DNS
 
-## Sjekkpunkt 2 – Installasjon og opprettelse av Active Directory
+### 5.1 Installasjon av serverroller
 
-### Installasjon av serverroller
+Jeg installerte serverrollene gjennom Server Manager:
 
-Via Server Manager → Manage → Add Roles and Features ble følgende roller installert:
+`Manage → Add Roles and Features`
+
+Jeg valgte Role-based or feature-based installation og installerte:
 
 1. Active Directory Domain Services (AD DS)
 2. DNS Server
 
-Installasjonen ble utført med Role-based or feature-based installation.
+Installasjonen ble gjennomført med standardvalgene der det var hensiktsmessig.
 
-### Opprettelse av nytt domene
+### 5.2 Opprettelse av nytt domene
 
-Serveren ble promotert til domenekontroller via:
+Etter installasjonen åpnet jeg varslingene i Server Manager og valgte:
 
-Server Manager → Notifications → Promote this server to a domain controller.
+`Promote this server to a domain controller`
+
+Jeg opprettet en ny forest med domenenavnet `ad.lab`.
 
 Følgende valg ble gjort:
 
@@ -136,40 +193,49 @@ Følgende valg ble gjort:
 | Read Only Domain Controller | Deaktivert |
 | DNS Delegation | Ikke opprettet |
 
-### Lagringsplasseringer
+Det ble opprettet et nytt domene, ikke lagt til en eksisterende forest.
+
+DNS-delegeringsadvarselen som kom under oppsettet, var forventet i dette selvstendige labmiljøet. Jeg opprettet ikke DNS-delegering.
+
+### 5.3 Lagringsplasseringer
 
 Standardplasseringene ble beholdt:
 
 | Komponent | Plassering |
 |---|---|
-| Active Directory database | C:\Windows\NTDS |
-| Log files | C:\Windows\NTDS
+| Active Directory-database | `C:\Windows\NTDS` |
+| Loggfiler | `C:\Windows\NTDS` |
+| SYSVOL | `C:\Windows\SYSVOL` |
 
-## Kontroll av Active Directory og DNS på SERVER01
+Etter at konfigurasjonen var fullført, ble serveren startet på nytt.
 
-Etter installasjonen av Active Directory Domain Services (AD DS) og DNS utførte jeg flere kontroller for å bekrefte at domenekontrolleren fungerte som forventet.
+### 5.4 Kontroll av Active Directory-tjenester
 
-### 1. Kontroll av nødvendige tjenester
-
-Jeg brukte følgende PowerShell-kommando:
+Etter installasjonen kontrollerte jeg at de nødvendige tjenestene kjørte:
 
 ```powershell
 Get-Service DNS,NTDS,Netlogon,KDC,DFSR
 ```
 
-Alle fem tjenestene hadde status `Running`.
+Alle fem tjenestene hadde status `Running`:
 
-Dette bekreftet at de grunnleggende tjenestene for Active Directory, DNS, Kerberos, Netlogon og SYSVOL-replikering var startet.
+- DNS
+- NTDS
+- Netlogon
+- KDC
+- DFSR
 
-### 2. Kontroll av domenekontrolleren
+Dette viste at de sentrale tjenestene for DNS, Active Directory, Kerberos, Netlogon og SYSVOL-replikering var startet.
 
-Jeg kjørte:
+### 5.5 Diagnostikk av domenekontrolleren
+
+Jeg kjørte følgende kommando:
 
 ```powershell
 dcdiag /test:Advertising /test:Services /test:SysVolCheck /test:NetLogons
 ```
 
-Alle testene bestod:
+Alle de valgte testene bestod:
 
 - Connectivity
 - Advertising
@@ -177,11 +243,11 @@ Alle testene bestod:
 - NetLogons
 - Services
 
-Dette bekreftet at SERVER01 annonserte seg som domenekontroller, og at nødvendige tjenester og SYSVOL var tilgjengelige.
+Dette bekreftet at SERVER01 annonserte seg som domenekontroller, og at de kontrollerte tjenestene og SYSVOL var tilgjengelige.
 
-### 3. Kontroll av DNS på SERVER01
+### 5.6 Kontroll av DNS på SERVER01
 
-Jeg kontrollerte hvilken DNS-server SERVER01 brukte:
+Jeg kontrollerte hvilken DNS-server serveren brukte:
 
 ```powershell
 Get-DnsClientServerAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4
@@ -195,22 +261,22 @@ Resultatet viste:
 
 Dette betyr at serveren bruker sin egen DNS-tjeneste.
 
-Deretter kontrollerte jeg DNS-sonene:
+Deretter undersøkte jeg DNS-sonene:
 
 ```powershell
 Get-DnsServerZone
 ```
 
-Følgende viktige soner ble funnet:
+De viktigste sonene som ble funnet, var:
 
 - `ad.lab`
 - `_msdcs.ad.lab`
 
-Begge sonene var Active Directory-integrerte (`IsDsIntegrated = True`).
+Begge sonene var Active Directory-integrerte.
 
-### 4. Test av DNS-oppslag på SERVER01
+### 5.7 Testing av DNS-oppslag
 
-Jeg testet om serverens eget domenenavn kunne slås opp:
+Jeg testet om serverens domenenavn kunne slås opp:
 
 ```powershell
 Resolve-DnsName SERVER01.ad.lab
@@ -222,7 +288,7 @@ Resultatet viste IPv4-adressen:
 192.168.0.10
 ```
 
-Jeg testet også LDAP-tjenesten gjennom et SRV-oppslag:
+Jeg testet også et SRV-oppslag for LDAP-tjenesten:
 
 ```powershell
 Resolve-DnsName -Type SRV _ldap._tcp.dc._msdcs.ad.lab
@@ -230,21 +296,27 @@ Resolve-DnsName -Type SRV _ldap._tcp.dc._msdcs.ad.lab
 
 Oppslaget fant `server01.ad.lab` på port `389`.
 
-**Resultat:** DNS-sonene og nødvendige DNS-oppføringer for Active Directory fungerte.
+**Resultat**
 
-## Klientoppsett – CLIENT01 (Windows 11)
+Kontrollene viste at DNS-sonene og de nødvendige DNS-oppføringene for Active Directory fungerte.
 
-Klientmaskinen er en bærbar PC med Windows 11. Det faktiske datamaskinnavnet er `ThomasSkole`, men i prosjektdokumentasjonen refereres den til som `CLIENT01`.
+## 6. Klargjøring og domenetilkobling av klienten
 
-### 5. Kontroll av nettverk på klienten
+### 6.1 Klientmaskin
 
-Jeg brukte kommandoen:
+Klientmaskinen er en bærbar PC med Windows 11.
+
+Det faktiske datamaskinnavnet i Windows er `ThomasSkole`. I prosjektdokumentasjonen bruker jeg navnet `CLIENT01` for å tydeliggjøre hvilken rolle maskinen har i løsningen.
+
+### 6.2 Kontroll av klientens nettverksinnstillinger
+
+Jeg brukte:
 
 ```powershell
 ipconfig
 ```
 
-Klienten hadde følgende nettverksinnstillinger:
+Under testene hadde klienten følgende nettverksinnstillinger:
 
 | Innstilling | Verdi |
 |---|---|
@@ -254,17 +326,17 @@ Klienten hadde følgende nettverksinnstillinger:
 
 Klienten var koblet til samme lokale nettverk som SERVER01.
 
-### 6. Konfigurering av DNS på klienten
+### 6.3 Konfigurering av DNS på klienten
 
 For at klienten skulle kunne finne Active Directory-domenet, måtte DNS peke til SERVER01.
 
-Jeg brukte:
+Jeg brukte følgende kommando:
 
 ```powershell
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses "192.168.0.10"
 ```
 
-Deretter kontrollerte jeg innstillingen med:
+Deretter kontrollerte jeg innstillingen:
 
 ```powershell
 Get-DnsClientServerAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4
@@ -272,7 +344,7 @@ Get-DnsClientServerAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4
 
 Resultatet viste at DNS-serveren var `192.168.0.10`.
 
-### 7. Testing av nettverkskontakt og DNS
+### 6.4 Testing av nettverkskontakt og DNS
 
 Jeg testet forbindelsen til serveren:
 
@@ -290,9 +362,9 @@ nslookup ad.lab
 
 Resultatet viste at domenet `ad.lab` ble funnet på IP-adressen `192.168.0.10`.
 
-### 8. Finne domenekontrolleren fra klienten
+### 6.5 Finne domenekontrolleren
 
-Til slutt brukte jeg:
+Jeg brukte:
 
 ```powershell
 nltest /dsgetdc:ad.lab
@@ -309,145 +381,331 @@ Forest Name: ad.lab
 
 Kommandoen ble fullført uten feil.
 
-**Resultat:** Klienten kunne kommunisere med SERVER01, utføre DNS-oppslag og finne domenekontrolleren for `ad.lab`.
+### 6.6 Innmelding av klienten i domenet
 
-### Oppsummering
+Etter at DNS og kommunikasjonen med domenekontrolleren var kontrollert, meldte jeg klientmaskinen inn i domenet `ad.lab`.
 
-Kontrollene viste at:
+Dette ble gjort via Windows sine systemegenskaper:
 
-- AD DS og DNS fungerer på SERVER01.
-- Nødvendige Active Directory-tjenester kjører.
-- DNS-sonene for domenet finnes.
-- Klienten har nettverkskontakt med serveren.
-- Klienten bruker riktig DNS-server.
-- Klienten kan finne domenekontrolleren gjennom Active Directory.
+`System Properties → Computer Name → Change → Member of Domain`
 
-Neste planlagte steg er å melde CLIENT01 inn i domenet `ad.lab`.
+Jeg skrev inn domenenavnet:
 
+`ad.lab`
 
-### Opprettelse av domenebruker
+Deretter brukte jeg domenets administratorkonto for å gjennomføre innmeldingen.
 
-Det ble opprettet en vanlig domenebruker i Active Directory med følgende informasjon:
+Windows bekreftet at klienten var blitt medlem av domenet. Klienten ble startet på nytt.
 
-- **Navn:** Bob Billy
-- **Brukernavn:** bob.billy
-- **UPN:** bob.billy@ad.lab
-- **Organisasjonsenhet:** OU_Users
-- **Kontostatus:** Aktivert
+Etter omstart kontrollerte jeg domenetilhørigheten med PowerShell:
 
-Brukeren ble opprettet med PowerShell ved hjelp av `New-ADUser`. Deretter ble det satt et passord med `Set-ADAccountPassword`, og kontoen ble aktivert med `Enable-ADAccount`.
+```powershell
+(Get-CimInstance Win32_ComputerSystem).Domain
+```
 
-Til slutt ble kontoen kontrollert med `Get-ADUser`. Resultatet viste `Enabled = True`, som bekrefter at brukerkontoen 
+Resultatet viste:
 
+```text
+ad.lab
+```
 
-**Merknad om arvede NTFS-rettigheter**
+Jeg kontrollerte også den sikre domenekanalen med:
 
-Ved kontroll av NTFS-rettighetene ble det observert at den innebygde gruppen `BUILTIN\Users` også har arvet lesetilgang til mappen `C:\Felles`.
+```powershell
+nltest /sc_verify:ad.lab
+```
 
-Dette er ikke vurdert som et sikkerhetsproblem i dette labmiljøet, siden serveren kun brukes av meg og ikke har andre vanlige lokale brukere. Jeg er likevel klar over at denne standardrettigheten kan gi andre lokale brukere lesetilgang dersom slike kontoer senere opprettes.
+Kontrollen viste `NERR_Success` for både domenekontrollerforbindelsen og verifiseringen av tillitsforholdet.
 
-Den planlagte tilgangsstyringen gjennom AD-gruppene er fortsatt satt opp med `DL_Felles_Les` som egen lesetilgangsgruppe.er aktiv.
+**Resultat**
 
-### Opprettelse av fellesmappe og tilgangsstyring med AGDLP
+Windows 11-klienten ble meldt inn i domenet `ad.lab`. Klienten kunne finne SERVER01 som domenekontroller, og den sikre domenekanalen fungerte.
 
-Det ble opprettet en mappe på serveren med plasseringen `C:\Felles`. Mappen ble deretter delt på nettverket med navnet `Felles`, slik at klientmaskinen kunne nå den via nettverksstien:
+## 7. Organisasjonsenheter, brukere og sikkerhetsgrupper
+
+### 7.1 Opprettelse av organisasjonsenheter
+
+For å organisere brukere, grupper og datamaskiner opprettet jeg egne organisasjonsenheter (OU-er) i Active Directory.
+
+Følgende OU-er ble opprettet:
+
+- `OU_Users`
+- `OU_Groups`
+- `OU_Computers`
+
+De ble opprettet under domenet `ad.lab`.
+
+Jeg opprettet også en egen OU kalt `OU_TestUsers` senere i prosjektet. Denne ble brukt til å teste gruppepolicy på en avgrenset bruker.
+
+### 7.2 Opprettelse av domenebrukeren Bob Billy
+
+Jeg opprettet en vanlig domenebruker med følgende informasjon:
+
+| Innstilling | Verdi |
+|---|---|
+| Navn | Bob Billy |
+| Brukernavn | bob.billy |
+| UPN | bob.billy@ad.lab |
+| Organisasjonsenhet | OU_Users |
+| Kontostatus | Aktivert |
+
+Brukeren ble opprettet med PowerShell ved hjelp av `New-ADUser`. Kontoen ble først opprettet deaktivert. Deretter satte jeg et passord med `Set-ADAccountPassword` og aktiverte kontoen med `Enable-ADAccount`.
+
+Til slutt kontrollerte jeg kontoen med `Get-ADUser`.
+
+Resultatet viste `Enabled = True`, som bekreftet at brukerkontoen var aktivert.
+
+### 7.3 Opprettelse av sikkerhetsgrupper
+
+For å organisere tilgangsstyringen opprettet jeg to sikkerhetsgrupper.
+
+Den første gruppen var en global sikkerhetsgruppe:
+
+`GG_Users`
+
+Den ble opprettet med gruppetypen Global og kategorien Security.
+
+Den andre gruppen var en domenelokal sikkerhetsgruppe:
+
+`DL_Felles_Les`
+
+Den ble opprettet med gruppetypen DomainLocal og kategorien Security.
+
+Begge gruppene ble plassert i `OU_Groups`.
+
+### 7.4 Gruppemedlemskap og AGDLP
+
+Bob Billy ble lagt til i den globale gruppen:
+
+`GG_Users`
+
+Deretter ble `GG_Users` lagt til som medlem av den domenelokale gruppen:
+
+`DL_Felles_Les`
+
+Dette følger AGDLP-prinsippet:
+
+- **A – Accounts:** Brukerkontoer.
+- **G – Global groups:** Globale grupper.
+- **DL – Domain Local groups:** Domenelokale grupper.
+- **P – Permissions:** Rettigheter til ressurser.
+
+I dette prosjektet ble strukturen:
+
+`Bob Billy → GG_Users → DL_Felles_Les → tilgang til Felles`
+
+brukt.
+
+Fordelen med denne oppbygningen er at brukere legges i globale grupper, mens rettighetene til ressursene tildeles domenelokale grupper. Det gjør det enklere å administrere tilgang dersom flere brukere eller ressurser blir lagt til senere.
+
+## 8. Fildeling og tilgangsstyring
+
+### 8.1 Opprettelse av fellesmappe
+
+På SERVER01 opprettet jeg en mappe med plasseringen:
+
+`C:\Felles`
+
+Mappen ble delt på nettverket med navnet:
+
+`Felles`
+
+Nettverksstien fra klientmaskinen ble dermed:
 
 `\\SERVER01\Felles`
 
-**Oppsett av tilgangsgrupper**
+### 8.2 NTFS-rettigheter
 
-Tilgangsstyringen ble bygget opp etter AGDLP-prinsippet:
+Den domenelokale gruppen `AD\DL_Felles_Les` ble tildelt lesetilgang på mappen.
 
-- Bob Billy ble lagt til i den globale sikkerhetsgruppen `GG_Users`.
-- `GG_Users` ble lagt inn i den domenelokale gruppen `DL_Felles_Les`.
-- `DL_Felles_Les` ble gitt lesetilgang til fellesmappen.
+Rettighetene ble satt med:
 
-**NTFS-rettigheter**
+```powershell
+icacls "C:\Felles" /grant "AD\DL_Felles_Les:(OI)(CI)RX"
+```
 
-Gruppen `AD\DL_Felles_Les` ble tildelt Read & Execute (RX) på `C:\Felles`. Rettighetene ble satt til å arves av filer og undermapper.
+Dette ga gruppen Read & Execute (RX). Flaggene `(OI)` og `(CI)` gjør at rettighetene arves av filer og undermapper.
 
-**Feilsøking av nettverkstilgang**
+Jeg kontrollerte resultatet med:
 
-Ved første forsøk på å åpne `\\SERVER01\Felles` fra klientmaskinen fikk Bob Billy beskjed om at han ikke hadde tillatelse til å åpne mappen.
+```powershell
+icacls "C:\Felles"
+```
 
-Vi startet systematisk feilsøking ved å undersøke både NTFS-rettighetene og SMB-delingsrettighetene.
+Resultatet viste at `AD\DL_Felles_Les` hadde de planlagte leserettighetene.
 
-1. NTFS-rettighetene ble kontrollert med `icacls C:\Felles`. Resultatet viste at `AD\DL_Felles_Les` hadde korrekt lesetilgang.
-2. SMB-delingsrettighetene ble kontrollert med `Get-SmbShareAccess -Name "Felles"`.
-3. Kontrollresultatet viste at bare `AD\Domain Admins` hadde tilgang til nettverksdelingen. `AD\DL_Felles_Les` manglet derfor nødvendig tilgang på delingsnivå.
+### 8.3 Merknad om arvede NTFS-rettigheter
 
-**Løsning**
+Ved kontroll av NTFS-rettighetene observerte jeg at den innebygde gruppen `BUILTIN\Users` også hadde arvet lesetilgang til `C:\Felles`.
 
-Vi la til lesetilgang for den domenelokale gruppen med følgende kommando:
+Dette ble ikke endret under prosjektet. I dette labmiljøet ble det vurdert som akseptabelt fordi serveren kun brukes av meg og ikke har andre vanlige lokale brukere.
 
-`Grant-SmbShareAccess -Name "Felles" -AccountName "AD\DL_Felles_Les" -AccessRight Read -Force`
+Jeg er likevel klar over at denne standardrettigheten kan gi andre lokale brukere lesetilgang dersom slike kontoer senere opprettes. Dette er derfor et punkt som bør vurderes på nytt dersom serveren tas i bruk av flere personer.
 
-Etterpå ble SMB-rettighetene kontrollert på nytt. Resultatet viste:
+### 8.4 SMB-delingsrettigheter
 
-- `AD\Domain Admins`: Full
-- `AD\DL_Felles_Les`: Read
+Etter at NTFS-rettighetene var satt, opprettet jeg SMB-delingen med navnet `Felles`.
 
-**Retest og resultat**
+Administratorgruppen fikk full tilgang på delingsnivå.
 
-Vi gikk tilbake til Windows 11-klientmaskinen og forsøkte å åpne `
+Ved første forsøk på å åpne `\\SERVER01\Felles` fra klientmaskinen fikk Bob Billy beskjed om at han ikke hadde tillatelse.
 
-### Test av tilgangsstyring med to domenebrukere
+Jeg undersøkte derfor både NTFS-rettighetene og SMB-delingsrettighetene.
 
-For å kontrollere at tilgangsstyringen på fellesmappen fungerte som planlagt, ble det gjennomført tester fra Windows 11-klienten CLIENT01 med to forskjellige domenebrukere.
+NTFS-rettighetene ble kontrollert med:
 
-**Test 1 – Bob Billy**
+```powershell
+icacls "C:\Felles"
+```
 
-Bob Billy var medlem av den globale sikkerhetsgruppen `GG_Users`, som igjen var medlem av den domenelokale gruppen `DL_Felles_Les`.
+Deretter kontrollerte jeg SMB-rettighetene:
 
-Fra CLIENT01 ble fellesmappen åpnet via `\\SERVER01\Felles` med legitimasjonen `AD\bob.billy`.
+```powershell
+Get-SmbShareAccess -Name "Felles"
+```
 
-**Resultat:** Tilgang ble gitt. Bob Billy kunne åpne fellesmappen.
+Resultatet viste at bare `AD\Domain Admins` hadde tilgang til nettverksdelingen. `AD\DL_Felles_Les` manglet derfor nødvendig tilgang på SMB-nivå.
 
-**Test 2 – Kari Kontroll**
+### 8.5 Feilsøking og løsning
 
-Kari Kontroll var en aktiv domenebruker, men var kun medlem av standardgruppen `Domain Users`. Hun var ikke medlem av `GG_Users` eller `DL_Felles_Les`.
+Jeg la til lesetilgang for den domenelokale gruppen med:
 
-Fra CLIENT01 ble det forsøkt å åpne den samme fellesmappen med legitimasjonen `AD\kari.kontroll`.
+```powershell
+Grant-SmbShareAccess -Name "Felles" -AccountName "AD\DL_Felles_Les" -AccessRight Read -Force
+```
 
-**Resultat:** Tilgang ble avslått av Windows.
+Etterpå kontrollerte jeg SMB-rettighetene på nytt:
 
-**Kontroll av SMB-tilkobling**
+```powershell
+Get-SmbShareAccess -Name "Felles"
+```
 
-PowerShell-kommandoen `Get-SmbConnection` ble brukt til å kontrollere hvilken legitimasjon Windows benyttet. Resultatet viste `AD\kari.kontroll` for SMB-tilkoblingen til `Felles`, noe som bekreftet at testen ble utført med riktig konto.
+Resultatet viste:
 
-En omstart av klientmaskinen ble senere brukt til å avslutte den eksisterende SMB-økten før testen med Bob Billy.
+- `AD\Domain Admins` – Full
+- `AD\DL_Felles_Les` – Read
+
+Dette viste at både NTFS-rettighetene og SMB-rettighetene nå var konfigurert for tilgangsgruppen.
+
+### 8.6 Praktisk tilgangstest med Bob Billy
+
+Fra CLIENT01 åpnet jeg:
+
+`\\SERVER01\Felles`
+
+Jeg brukte domenebrukeren `AD\bob.billy`.
+
+**Resultat:** Bob Billy fikk tilgang til fellesmappen.
+
+Dette bekreftet at gruppemedlemskapet og rettighetene fungerte sammen.
+
+### 8.7 Opprettelse av testbrukeren Kari Kontroll
+
+For å kontrollere at brukere uten riktig gruppemedlemskap ikke fikk tilgang, opprettet jeg en ekstra domenebruker:
+
+| Innstilling | Verdi |
+|---|---|
+| Navn | Kari Kontroll |
+| Brukernavn | kari.kontroll |
+| UPN | kari.kontroll@ad.lab |
+| Opprinnelig OU | OU_Users |
+
+Kontoen ble opprettet deaktivert, fikk passord og ble deretter aktivert.
+
+Jeg kontrollerte gruppemedlemskapet og bekreftet at Kari kun var medlem av standardgruppen `Domain Users`. Hun var ikke medlem av `GG_Users` eller `DL_Felles_Les`.
+
+Jeg opprettet deretter `OU_TestUsers` og flyttet Kari dit:
+
+`CN=Kari Kontroll,OU=OU_TestUsers,DC=ad,DC=lab`
+
+### 8.8 Praktisk tilgangstest med Kari Kontroll
+
+Fra CLIENT01 forsøkte jeg å åpne den samme fellesmappen med domenebrukeren:
+
+`AD\kari.kontroll`
+
+**Resultat:** Windows nektet tilgang.
+
+For å kontrollere hvilken legitimasjon SMB-forbindelsen brukte, undersøkte jeg tilkoblingen med:
+
+```powershell
+Get-SmbConnection
+```
+
+Resultatet viste `AD\kari.kontroll` for SMB-tilkoblingen til `Felles`. Dette bekreftet at testen ble utført med riktig konto.
+
+Under testingen oppstod det en utfordring med en eksisterende SMB-økt. Selv om jeg forsøkte å avslutte forbindelsen, viste Windows fortsatt en aktiv SMB-tilkobling. Jeg lukket åpne Utforsker-vinduer og startet til slutt klientmaskinen på nytt. Etter omstart var den gamle forbindelsen borte.
+
+Jeg testet deretter med Bob Billy igjen, og han fikk tilgang.
 
 **Konklusjon**
 
-Testene viste at tilgangsstyringen fungerte etter hensikten. Bob Billy fikk tilgang gjennom gruppemedlemskapet i AGDLP-strukturen, mens Kari Kontroll ble nektet tilgang fordi hun ikke var medlem av tilgangsgruppene.
+Tilgangstestene viste at tilgangsstyringen fungerte etter hensikten:
 
-Dette bekrefter at både gruppemedlemskap og SMB-/NTFS-rettigheter bidrar til å styre tilgangen til fellesmappen.
+- Bob Billy fikk tilgang gjennom gruppemedlemskapet i AGDLP-strukturen.
+- Kari Kontroll ble nektet tilgang fordi hun ikke var medlem av tilgangsgruppene.
 
-### Gruppepolicy – Automatisk skjermsparer og sikker låsing
+Dette bekreftet at både gruppemedlemskap, NTFS-rettigheter og SMB-rettigheter hadde betydning for tilgangen til fellesmappen.
 
-Det ble opprettet en egen OU kalt `OU_TestUsers` i Active Directory. Brukeren Kari Kontroll ble flyttet fra `OU_Users` til denne OU-en for å kunne teste gruppepolicy uten å påvirke øvrige brukere.
+## 9. Gruppepolicy – Skjermsparer og sikker låsing
 
-En ny Group Policy Object med navnet `GPO_TestUsers_Security` ble opprettet og koblet til `OU_TestUsers`.
+### 9.1 Opprettelse av test-OU
 
-Følgende brukerinnstillinger ble konfigurert:
+For å teste gruppepolicy uten å påvirke alle domenebrukerne opprettet jeg en egen OU:
+
+`OU_TestUsers`
+
+Kari Kontroll ble flyttet til denne OU-en.
+
+### 9.2 Opprettelse og konfigurering av GPO
+
+Jeg åpnet Group Policy Management på SERVER01 og opprettet en ny Group Policy Object med navnet:
+
+`GPO_TestUsers_Security`
+
+GPO-en ble koblet til `OU_TestUsers`.
+
+Jeg konfigurerte følgende innstillinger under:
+
+`User Configuration → Policies → Administrative Templates → Control Panel → Personalization`
 
 | Policyinnstilling | Konfigurasjon |
 |---|---|
 | Enable screen saver | Enabled |
-| Screen saver timeout | 600 sekunder |
+| Screen saver timeout | Enabled – 600 sekunder |
 | Password protect the screen saver | Enabled |
 
-**Testing fra CLIENT01**
+Målet var at brukere i test-OU-en skulle få en skjermsparer etter ti minutter, og at det skulle kreves passord for å komme tilbake til brukerøkten.
 
-Jeg logget inn på Windows 11-klienten med domenebrukeren `AD\kari.kontroll`.
+### 9.3 Testing fra CLIENT01
 
-Kommandoen `gpupdate /force` ble kjørt for å hente og behandle oppdaterte gruppepolicyer.
+Jeg logget inn på Windows 11-klienten med domenebrukeren:
 
-Deretter ble `gpresult /r /scope:user` brukt til å kontrollere anvendte brukerpolicyer. Resultatet viste `GPO_TestUsers_Security` under Applied Group Policy Objects.
+`AD\kari.kontroll`
 
-Registerverdiene ble kontrollert med:
+Deretter kjørte jeg:
 
-`reg query "HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop"`
+```powershell
+gpupdate /force
+```
+
+Kommandoen fullførte oppdateringen av gruppepolicyene.
+
+Jeg kontrollerte hvilke brukerpolicyer som var anvendt med:
+
+```powershell
+gpresult /r /scope:user
+```
+
+Resultatet viste `GPO_TestUsers_Security` under Applied Group Policy Objects.
+
+### 9.4 Kontroll av registerverdier
+
+For å kontrollere at innstillingene var registrert på klienten, brukte jeg:
+
+```powershell
+reg query "HKCU\Software\Policies\Microsoft\Windows\Control Panel\Desktop"
+```
 
 Resultatet viste:
 
@@ -455,40 +713,61 @@ Resultatet viste:
 - `ScreenSaveTimeOut = 600`
 - `ScreenSaverIsSecure = 1`
 
-**Praktisk funksjonstest**
+Dette bekreftet at de forventede policyverdiene var til stede for testbrukeren.
 
-Klienten ble låst med hurtigtasten `Win + L`. Ved forsøk på å gå tilbake til brukerøkten krevde Windows passord.
+### 9.5 Praktisk funksjonstest
+
+Jeg låste klientmaskinen med hurtigtasten:
+
+`Win + L`
+
+Da jeg forsøkte å gå tilbake til brukerøkten, krevde Windows passord.
+
+Dette bekreftet at brukerøkten krevde autentisering etter låsing.
+
+**Begrensning ved testen:** Skjermspareren er konfigurert til å aktiveres etter 600 sekunder, men jeg gjennomførte ikke en separat tidsmåling av at den faktisk startet etter nøyaktig ti minutter. Win + L-testen kontrollerte låsing og autentisering, ikke selve tidsforsinkelsen.
 
 **Konklusjon**
 
-Testene bekreftet at gruppepolicyen ble anvendt på riktig domenebruker, og at de konfigurerte registerverdiene var til stede på klientmaskinen. Den praktiske testen bekreftet at brukerøkten krevde autentisering etter låsing.
+GPO-en ble anvendt på riktig domenebruker. Registerverdiene viste at skjermsparerinnstillingene var konfigurert, og den praktiske testen bekreftet at Windows krevde passord etter låsing.
 
-Automatisk aktivering etter 600 sekunder er konfigurert, men er ikke separat tidsmålt i denne testen.
+## 10. Fine-Grained Password Policy (PSO)
 
+### 10.1 Formål
 
-## Fine-Grained Password Policy (PSO)
+Formålet med denne delen var å konfigurere en egen passordpolicy for testbrukeren Kari Kontroll ved hjelp av Fine-Grained Password Policy (PSO) i Active Directory.
 
-### Formål
+En PSO gjør det mulig å gi bestemte brukere eller sikkerhetsgrupper andre passordkrav enn standardpolicyen for domenet.
 
-Formålet med denne delen var å konfigurere en egen passordpolicy for testbrukeren Kari Kontroll. Dette ble gjort ved hjelp av Fine-Grained Password Policy (PSO) i Active Directory.
+I dette prosjektet ble policyen knyttet direkte til brukeren `kari.kontroll`.
 
-En PSO gjør det mulig å gi bestemte brukere eller sikkerhetsgrupper andre passordkrav enn standardpolicyen for domenet. I dette prosjektet ble policyen knyttet direkte til brukeren `kari.kontroll`.
+### 10.2 Undersøkelse av standard passordpolicy
 
-### Undersøkelse av standard passordpolicy
-
-Før jeg opprettet en egen policy, undersøkte jeg domenets eksisterende passordinnstillinger med PowerShell:
+Før jeg opprettet en egen policy, undersøkte jeg domenets eksisterende passordinnstillinger med:
 
 ```powershell
 Get-ADDefaultDomainPasswordPolicy
 ```
 
-Undersøkelsen viste blant annet at standardpolicyen hadde minimumslengde på 7 tegn, kompleksitetskrav aktivert og passordhistorikk på 24 passord. Kontolåsing var ikke aktivert, siden terskelverdien var satt til 0.
+Undersøkelsen viste blant annet:
+
+| Innstilling | Standardverdi |
+|---|---|
+| Minimum passordlengde | 7 tegn |
+| Kompleksitetskrav | Aktivert |
+| Passordhistorikk | 24 passord |
+| Maksimal passordalder | 42 dager |
+| Kontolåsingsterskel | 0 |
+
+Kontolåsing var ikke aktivert i standardpolicyen, siden terskelverdien var satt til 0.
 
 Jeg valgte å opprette en separat policy for testbrukeren i stedet for å endre standardpolicyen for hele domenet.
 
-### Opprettelse av PSO
+### 10.3 Opprettelse av PSO
 
-Jeg opprettet en ny Fine-Grained Password Policy med navnet `PSO_TestUsers_Security`.
+Jeg opprettet en ny Fine-Grained Password Policy med navnet:
+
+`PSO_TestUsers_Security`
 
 Følgende innstillinger ble konfigurert:
 
@@ -505,7 +784,7 @@ Følgende innstillinger ble konfigurert:
 | Reversibel kryptering | Deaktivert |
 | Prioritet (Precedence) | 10 |
 
-Policyen ble opprettet med følgende PowerShell-kommando:
+Policyen ble opprettet med:
 
 ```powershell
 New-ADFineGrainedPasswordPolicy `
@@ -521,9 +800,9 @@ New-ADFineGrainedPasswordPolicy `
 -LockoutObservationWindow "00:15:00"
 ```
 
-### Tilknytning til bruker
+### 10.4 Tilknytning til bruker
 
-En viktig detalj med Fine-Grained Password Policy er at den ikke kan knyttes direkte til en OU. Den må knyttes til bestemte brukere eller støttede sikkerhetsgrupper.
+En viktig detalj med Fine-Grained Password Policy er at den ikke kan kobles direkte til en OU. Den må knyttes til bestemte brukere eller støttede sikkerhetsgrupper.
 
 Jeg valgte derfor å knytte policyen direkte til testbrukeren `kari.kontroll`:
 
@@ -539,13 +818,13 @@ Deretter kontrollerte jeg hvilken policy brukeren faktisk fikk:
 Get-ADUserResultantPasswordPolicy -Identity "kari.kontroll"
 ```
 
-Resultatet viste at `PSO_TestUsers_Security` var den effektive policyen for Kari, med minimum 12 tegn, kompleksitetskrav aktivert og kontolåsing etter fem feilaktige forsøk.
+Resultatet viste at `PSO_TestUsers_Security` var den effektive policyen for Kari.
 
-### Feilsøking og korrigering
+### 10.5 Feilsøking og korrigering av reversibel kryptering
 
-Under kontrollen oppdaget jeg at `ReversibleEncryptionEnabled` hadde verdien `True` i den effektive policyen. Dette var ikke ønsket, siden reversibel passordkryptering kan gjøre det mulig å gjenopprette passord i lesbar form.
+Under kontrollen oppdaget jeg at innstillingen `ReversibleEncryptionEnabled` hadde verdien `True` i den effektive policyen.
 
-Jeg undersøkte og korrigerte innstillingen med:
+Dette var ikke ønsket, siden reversibel passordkryptering kan gjøre det mulig å gjenopprette passord i lesbar form. Jeg undersøkte derfor innstillingen og korrigerte den:
 
 ```powershell
 Set-ADFineGrainedPasswordPolicy `
@@ -553,7 +832,9 @@ Set-ADFineGrainedPasswordPolicy `
 -ReversibleEncryptionEnabled $false
 ```
 
-Etter korrigeringen kontrollerte jeg den effektive policyen på nytt. Resultatet viste:
+Etter korrigeringen kontrollerte jeg den effektive policyen på nytt.
+
+Resultatet viste:
 
 ```text
 ReversibleEncryptionEnabled : False
@@ -561,11 +842,11 @@ ReversibleEncryptionEnabled : False
 
 Dermed var innstillingen korrigert og verifisert.
 
-### Praktisk test av passordkrav
+### 10.6 Praktisk test av passordkrav
 
-For å undersøke om passordpolicyen faktisk ble håndhevet, forsøkte jeg å sette et testpassord som var kortere enn minimumskravet på 12 tegn.
+For å undersøke om passordpolicyen ble håndhevet, forsøkte jeg å sette et testpassord som var kortere enn minimumskravet på 12 tegn.
 
-Jeg brukte følgende PowerShell-kommandoer:
+Jeg brukte:
 
 ```powershell
 $TestPassword = ConvertTo-SecureString "KortTest1!" -AsPlainText -Force
@@ -579,11 +860,11 @@ Active Directory avviste forsøket med følgende feilmelding:
 The password does not meet the length, complexity, or history requirement of the domain.
 ```
 
-Dette viste at Active Directory håndhevet passordkravene. Siden testpassordet var kortere enn 12 tegn, var minimumslengden den forventede årsaken til avvisningen.
+Siden testpassordet var kortere enn 12 tegn, var minimumslengden den forventede årsaken til avvisningen. Feilmeldingen nevner flere mulige krav, så testen dokumenterer at passordet ble avvist, og at lengden var en klar årsak til at det ikke oppfylte den konfigurerte policyen.
 
 Det eksisterende passordet ble ikke endret.
 
-### Kontroll etter testen
+### 10.7 Kontroll etter testen
 
 Etter forsøket kontrollerte jeg brukerens kontostatus:
 
@@ -600,7 +881,9 @@ Resultatet viste:
 
 Kontoen var ikke låst, og tidspunktet for siste passordendring var uendret.
 
-### Resultat og vurdering
+Kontolåsing etter fem feilaktige forsøk og en låsevarighet på 15 minutter ble konfigurert og kontrollert i den effektive policyen. Jeg gjennomførte ikke en praktisk test der kontoen ble låst med vilje.
+
+### 10.8 Resultat og vurdering
 
 Fine-Grained Password Policy ble opprettet, knyttet til riktig testbruker og kontrollert gjennom Active Directory.
 
@@ -608,16 +891,13 @@ Den effektive policyen viste de planlagte innstillingene, inkludert at reversibe
 
 Jeg oppdaget og rettet en uønsket sikkerhetsinnstilling underveis. Dette viste hvor viktig det er å kontrollere den effektive konfigurasjonen, og ikke bare anta at innstillingene er riktige fordi opprettelsen av policyen gikk gjennom uten feil.
 
-**Konklusjon:** Fine-Grained Password Policy fungerer som planlagt for testbrukeren Kari Kontroll. Passordkravene er konfigurert og verifisert, og testkontoen er fortsatt tilgjengelig etter testen.
+## 11. Sikkerhetslogging og analyse av hendelser
 
-
-### Sikkerhetslogging og analyse av hendelser
-
-**Formål**
+### 11.1 Formål
 
 Formålet med denne delen var å undersøke hvordan Windows Server registrerer vellykkede og mislykkede pålogginger, og hvordan hendelsesloggen kan brukes til sikkerhetsovervåking og feilsøking.
 
-**Gjennomføring**
+### 11.2 Gjennomføring
 
 På SERVER01 åpnet jeg Event Viewer og navigerte til:
 
@@ -625,22 +905,24 @@ På SERVER01 åpnet jeg Event Viewer og navigerte til:
 
 Jeg filtrerte loggen på hendelses-ID 4624 og 4625.
 
-**Undersøkelse av Event ID 4624 – Vellykket pålogging**
+### 11.3 Event ID 4624 – Vellykket pålogging
 
-En hendelse med følgende verdier ble undersøkt:
+Jeg undersøkte en hendelse med følgende verdier:
 
 - Account Name: `SERVER01$`
 - Logon Type: `3`
 - Source Network Address: `::1`
 - Source Port: `63801`
 
-Logon Type 3 betyr nettverkspålogging. Kontoen `SERVER01$` er datamaskinkontoen til domenekontrolleren, ikke en vanlig brukerkonto. IP-adressen `::1` er IPv6-adressen for localhost, og viser at forespørselen kom fra serveren selv.
+Event ID 4624 viser en vellykket pålogging.
+
+Logon Type 3 betyr nettverkspålogging. Kontoen `SERVER01$` er datamaskinkontoen til domenekontrolleren, ikke en vanlig brukerkonto. IP-adressen `::1` er IPv6-adressen for localhost og viser at forespørselen kom fra serveren selv.
 
 Hendelsen ble derfor tolket som lokal nettverkskommunikasjon fra SERVER01. Det var ikke grunnlag for å knytte den direkte til Bob Billys tilgang til den delte mappen.
 
-**Undersøkelse av Event ID 4625 – Mislykket pålogging**
+### 11.4 Event ID 4625 – Mislykket pålogging
 
-En hendelse med følgende verdier ble undersøkt:
+Jeg undersøkte også en hendelse med følgende verdier:
 
 - Account Name: `thomasl.98@outlook.com`
 - Logon Type: `3`
@@ -649,24 +931,37 @@ En hendelse med følgende verdier ble undersøkt:
 - Status: `0xc000006d`
 - Sub Status: `0xc0000064`
 
-Event ID 4625 viser at en pålogging mislyktes. Logon Type 3 viser at det var en nettverkspålogging. Kildeadressen `192.168.0.11` samsvarte med IP-adressen til klientmaskinen CLIENT01.
+Event ID 4625 viser at en pålogging mislyktes. Logon Type 3 viser at det var en nettverkspålogging. Kildeadressen `192.168.0.11` samsvarte med IP-adressen til klientmaskinen CLIENT01 under testene.
 
-Statuskoden `0xc000006d` angir en generell innloggingsfeil, mens Sub Status `0xc000006
+Statuskoden `0xc000006d` angir en generell innloggingsfeil. Sub Status `0xc0000064` angir at brukernavnet ikke ble funnet.
 
+Hendelsen viser derfor at det ble gjort et mislykket nettverkspåloggingsforsøk fra klientens IP-adresse med et brukernavn som ikke ble gjenkjent av systemet.
 
-### Systematisk feilsøking og verifisering
+Jeg har ikke fastslått hvilken prosess eller handling som utløste akkurat denne hendelsen. Derfor knytter jeg den ikke direkte til en bestemt brukerhandling eller til testen av fildelingen.
 
-**Formål**
+### 11.5 Vurdering
+
+Undersøkelsen viste hvordan Windows Security-loggen kan brukes til å skille mellom vellykkede og mislykkede påloggingsforsøk.
+
+Den viste også betydningen av å undersøke flere felt i en hendelse, blant annet kontonavn, påloggingstype, kildeadresse og statuskoder.
+
+Det er viktig å ikke trekke konklusjoner som loggdataene ikke gir grunnlag for. En hendelse med nettverkspålogging fra klientens IP-adresse viser ikke automatisk hvilken applikasjon eller handling som startet forsøket.
+
+## 12. Systematisk feilsøking og verifisering
+
+### 12.1 Formål
 
 Formålet var å kontrollere kommunikasjonen mellom CLIENT01 og SERVER01, og undersøke om DNS, Active Directory, sikker kanal og fildeling fungerte som forventet.
 
 Testene ble gjennomført trinnvis. Resultatene ble vurdert før neste kontroll ble utført.
 
-**Test 1 – DNS-oppslag**
+### 12.2 Test 1 – DNS-oppslag
 
-På CLIENT01 ble følgende kommando kjørt:
+På CLIENT01 kjørte jeg:
 
-`Resolve-DnsName SERVER01.ad.lab`
+```powershell
+Resolve-DnsName SERVER01.ad.lab
+```
 
 Resultatet viste at `SERVER01.ad.lab` ble oversatt til IPv4-adressen `192.168.0.10`.
 
@@ -674,11 +969,13 @@ Dette bekreftet at klienten kunne finne serveren gjennom DNS.
 
 **Resultat: Bestått.**
 
-**Test 2 – Finne domenekontroller**
+### 12.3 Test 2 – Finne domenekontroller
 
-Følgende kommando ble kjørt:
+Jeg kjørte:
 
-`nltest /dsgetdc:ad.lab`
+```powershell
+nltest /dsgetdc:ad.lab
+```
 
 Resultatet viste:
 
@@ -693,17 +990,19 @@ Dette bekreftet at klienten fant riktig domenekontroller.
 
 **Resultat: Bestått.**
 
-**Test 3 – Kontroll av sikker kanal**
+### 12.4 Test 3 – Kontroll av sikker kanal
 
-Følgende kommando ble kjørt:
+Jeg kjørte:
 
-`nltest /sc_verify:ad.lab`
+```powershell
+nltest /sc_verify:ad.lab
+```
 
 Det første forsøket ga feilmeldingen:
 
 `ERROR_ACCESS_DENIED (0x5)`
 
-En mulig årsak var manglende administratorrettigheter til å utføre kontrollen. PowerShell ble derfor startet med administratorrettigheter, og kommandoen ble kjørt på nytt.
+Jeg undersøkte dette og startet PowerShell med administratorrettigheter. Deretter kjørte jeg kommandoen på nytt.
 
 Det andre forsøket ga:
 
@@ -715,45 +1014,57 @@ Dette bekreftet at klienten hadde en fungerende sikker kanal mot domenekontrolle
 
 **Resultat: Bestått etter ny test med administratorrettigheter.**
 
-**Test 4 – Tilgang til delt mappe**
+Den første feilen viste at enkelte administrative kontroller krever at terminalen kjøres med riktige rettigheter. Feilen var ikke i seg selv bevis på en feil i domenet.
 
-Fra CLIENT01 ble følgende nettverksadresse åpnet:
+### 12.5 Test 4 – Tilgang til delt mappe
+
+Fra CLIENT01 åpnet jeg:
 
 `\\SERVER01\Felles`
 
-Det ble benyttet domenebrukeren `AD\bob.billy`.
+Jeg brukte domenebrukeren:
 
-Klienten fikk tilgang til den delte mappen. Dette bekreftet at SMB-tilkoblingen og tilgangsrettighetene fungerte.
+`AD\bob.billy`
+
+Klienten fikk tilgang til den delte mappen.
+
+Dette bekreftet at SMB-tilkoblingen og tilgangsrettighetene fungerte.
 
 **Resultat: Bestått.**
 
-**Samlet vurdering**
+### 12.6 Samlet vurdering
 
-Alle fire kontrollene ble gjennomført med forventet sluttresultat. Den første feilen ved kontroll av sikker kanal skyldtes manglende tilgang til å utføre kontrollen, og ikke en bekreftet feil i domenet. Ved å starte PowerShell som administrator kunne kontrollen gjennomføres.
+Alle fire kontrollene ble gjennomført med forventet sluttresultat.
+
+Den første feilen ved kontroll av sikker kanal skyldtes manglende tilgang til å utføre kontrollen i den første terminaløkten. Da PowerShell ble startet med administratorrettigheter, kunne kontrollen gjennomføres.
 
 Testene viste at DNS, domenekontrolleroppdagelse, sikker kanal og tilgang til den delte mappen fungerte.
 
-### Kontrollert omstart av SERVER01
+## 13. Kontrollert omstart av SERVER01
 
-**Formål**
+### 13.1 Formål
 
 Formålet var å kontrollere at Windows Server 2025 startet normalt etter en omstart, og at Active Directory, DNS, nettverkstilkobling og fildeling fortsatt fungerte etter oppstart.
 
-**Gjennomføring**
+### 13.2 Gjennomføring
 
-SERVER01 ble startet kontrollert på nytt ved hjelp av PowerShell-kommandoen:
+SERVER01 ble startet kontrollert på nytt ved hjelp av PowerShell:
 
-`Restart-Computer`
+```powershell
+Restart-Computer
+```
 
 CLIENT01 ble stående på og tilkoblet nettverket mens serveren startet på nytt.
 
-Etter at SERVER01 var ferdig startet, ble flere kontroller gjennomført.
+Etter at SERVER01 var ferdig startet, gjennomførte jeg flere kontroller.
 
-**Test 1 – Kontroll av sentrale tjenester**
+### 13.3 Test 1 – Kontroll av sentrale tjenester
 
-Følgende kommando ble kjørt på SERVER01:
+På SERVER01 kjørte jeg:
 
-`Get-Service DNS,NTDS,Netlogon,KDC,DFSR`
+```powershell
+Get-Service DNS,NTDS,Netlogon,KDC,DFSR
+```
 
 Alle fem tjenestene hadde status `Running`:
 
@@ -767,11 +1078,13 @@ Dette viste at de sentrale domenetjenestene hadde startet normalt.
 
 **Resultat: Bestått.**
 
-**Test 2 – Diagnostikk av domenekontroller**
+### 13.4 Test 2 – Diagnostikk av domenekontroller
 
-Følgende kommando ble kjørt:
+Jeg kjørte:
 
-`dcdiag /test:Advertising /test:Services /test:SysVolCheck /test:NetLogons`
+```powershell
+dcdiag /test:Advertising /test:Services /test:SysVolCheck /test:NetLogons
+```
 
 Alle de valgte testene ble bestått:
 
@@ -785,11 +1098,13 @@ Dette bekreftet at domenekontrolleren annonserte seg korrekt, og at de kontrolle
 
 **Resultat: Bestått.**
 
-**Test 3 – DNS etter omstart**
+### 13.5 Test 3 – DNS etter omstart
 
-Følgende kommando ble kjørt:
+Jeg kjørte:
 
-`Resolve-DnsName SERVER01.ad.lab`
+```powershell
+Resolve-DnsName SERVER01.ad.lab
+```
 
 Resultatet viste:
 
@@ -800,11 +1115,13 @@ Serverens domenenavn pekte fortsatt til riktig IPv4-adresse.
 
 **Resultat: Bestått.**
 
-**Test 4 – Klientens kontakt med domenekontroller**
+### 13.6 Test 4 – Klientens kontakt med domenekontroller
 
-På CLIENT01 ble følgende kommando kjørt:
+På CLIENT01 kjørte jeg:
 
-`nltest /dsgetdc:ad.lab`
+```powershell
+nltest /dsgetdc:ad.lab
+```
 
 Resultatet viste at klienten fant:
 
@@ -816,11 +1133,13 @@ Kommandoen ble avsluttet med `The command completed successfully`.
 
 **Resultat: Bestått.**
 
-**Test 5 – Kontroll av sikker kanal etter omstart**
+### 13.7 Test 5 – Kontroll av sikker kanal etter omstart
 
-På CLIENT01 ble følgende kommando kjørt:
+På CLIENT01 kjørte jeg:
 
-`nltest /sc_verify:ad.lab`
+```powershell
+nltest /sc_verify:ad.lab
+```
 
 Resultatet viste:
 
@@ -833,9 +1152,9 @@ Dette bekreftet at klientens sikre kanal mot domenet fungerte etter omstarten.
 
 **Resultat: Bestått.**
 
-**Test 6 – Tilgang til fildeling etter omstart**
+### 13.8 Test 6 – Tilgang til fildeling etter omstart
 
-Fra CLIENT01 ble nettverksressursen åpnet på nytt:
+Fra CLIENT01 åpnet jeg nettverksressursen på nytt:
 
 `\\SERVER01\Felles`
 
@@ -845,11 +1164,13 @@ Dette bekreftet at fildelingen fortsatt fungerte etter at serveren var startet p
 
 **Resultat: Bestått.**
 
-**Test 7 – Kontroll av SMB-rettigheter**
+### 13.9 Test 7 – Kontroll av SMB-rettigheter
 
-På SERVER01 ble følgende kommando kjørt:
+På SERVER01 kjørte jeg:
 
-`Get-SmbShareAccess -Name "Felles"`
+```powershell
+Get-SmbShareAccess -Name "Felles"
+```
 
 Resultatet viste:
 
@@ -860,11 +1181,13 @@ SMB-rettighetene var dermed fortsatt konfigurert som planlagt.
 
 **Resultat: Bestått.**
 
-**Test 8 – Kontroll av Active Directory-domenet**
+### 13.10 Test 8 – Kontroll av Active Directory-domenet
 
-Følgende kommando ble kjørt:
+Jeg kjørte:
 
-`Get-ADDomain`
+```powershell
+Get-ADDomain
+```
 
 Resultatet bekreftet:
 
@@ -880,24 +1203,110 @@ Alle de tre viste FSMO-rollene lå på SERVER01, noe som var forventet i dette e
 
 **Resultat: Bestått.**
 
-**Konklusjon**
+### 13.11 Konklusjon etter omstart
 
-Den kontrollerte omstarten ble gjennomført uten observerte problemer. Alle de undersøkte domenetjenestene startet normalt, diagnostikktestene ble bestått, klienten fant domenekontrolleren, og sikker kanal og fildeling fungerte etter omstarten.
+Den kontrollerte omstarten ble gjennomført uten observerte problemer.
+
+Alle de undersøkte domenetjenestene startet normalt, diagnostikktestene ble bestått, klienten fant domenekontrolleren, og både sikker kanal og fildeling fungerte etter omstarten.
 
 Dette viste at servermiljøet var stabilt gjennom en kontrollert omstart, og at klienten kunne fortsette å bruke domenet og den delte ressursen etterpå.
 
-### Sluttkontroll og akseptansetest
+## 14. Sluttkontroll og akseptansetest
 
 Etter omstart av SERVER01 gjennomførte jeg en avsluttende kontroll av domenet, sikkerhetsinnstillingene og filområdet.
 
-Jeg kontrollerte at domenet fortsatt hadde riktig konfigurasjon, og at AD DS-, DNS- og øvrige nødvendige tjenester fungerte. Klienten fant SERVER01 som domenekontroller, og kontroll av den sikre domenekanalen ga `NERR_Success`.
+### 14.1 Domene og domenekontroller
 
-Jeg kontrollerte medlemskapet i sikkerhetsgruppene. Bob Billy var medlem av `GG_Users`, som igjen var medlem av `DL_Felles_Les`. Kari Kontroll var ikke medlem av `GG_Users`. Dette samsvarte med de praktiske tilgangstestene: Bob fikk åpnet `\\SERVER01\Felles`, mens Kari ble nektet tilgang.
+Jeg kontrollerte at domenet fortsatt hadde riktig konfigurasjon, og at AD DS, DNS og de øvrige nødvendige tjenestene fungerte.
 
-Jeg kontrollerte også at `GPO_TestUsers_Security` eksisterte og var koblet til `OU_TestUsers`. Tidligere tester på klienten hadde bekreftet at GPO-en ble anvendt på Kari, og at skjermsparerinnstillingene var registrert med de forventede verdiene.
+Klienten fant SERVER01 som domenekontroller, og kontroll av den sikre domenekanalen ga `NERR_Success`.
 
-Den effektive passordpolicyen for Kari ble kontrollert på nytt. `PSO_TestUsers_Security` var fortsatt tilordnet kontoen, med minimum 12 tegn, kompleksitetskrav aktivert, passordhistorikk på 24 og kontosperring etter fem mislykkede forsøk.
+### 14.2 Brukere og gruppemedlemskap
 
-Til slutt kontrollerte jeg SMB-rettighetene på delingen `Felles`. `AD\Domain Admins` hadde full tilgang, mens `AD\DL_Felles_Les` hadde lesetilgang.
+Jeg kontrollerte medlemskapet i sikkerhetsgruppene.
 
-**Resultat:** De kontrollerte delene av løsningen fungerte som forventet etter omstart. Tidligere praktiske tester bekreftet at tilgangsstyringen og sikkerhetspolicyene virket etter hensikten. Løsningen ble dermed vurdert som bestått i akseptansetesten.
+Bob Billy var medlem av `GG_Users`, som igjen var medlem av `DL_Felles_Les`.
+
+Kari Kontroll var ikke medlem av `GG_Users`.
+
+Dette samsvarte med de praktiske tilgangstestene: Bob fikk åpnet `\\SERVER01\Felles`, mens Kari ble nektet tilgang.
+
+### 14.3 Gruppepolicy
+
+Jeg kontrollerte at `GPO_TestUsers_Security` eksisterte og var koblet til `OU_TestUsers`.
+
+Tidligere tester på klienten hadde bekreftet at GPO-en ble anvendt på Kari, og at skjermsparerinnstillingene var registrert med de forventede verdiene.
+
+### 14.4 Passordpolicy
+
+Den effektive passordpolicyen for Kari ble kontrollert på nytt.
+
+`PSO_TestUsers_Security` var fortsatt tilordnet kontoen, med:
+
+- Minimum 12 tegn.
+- Kompleksitetskrav aktivert.
+- Passordhistorikk på 24.
+- Kontolåsing etter fem mislykkede forsøk.
+- Låsevarighet på 15 minutter.
+- Reversibel kryptering deaktivert.
+
+### 14.5 Fildeling og SMB-rettigheter
+
+Til slutt kontrollerte jeg SMB-rettighetene på delingen `Felles`.
+
+- `AD\Domain Admins` hadde full tilgang.
+- `AD\DL_Felles_Les` hadde lesetilgang.
+
+Tidligere praktiske tester hadde bekreftet at Bob fikk tilgang, mens Kari ble nektet tilgang.
+
+### 14.6 Resultat av akseptansetesten
+
+| Kontrollpunkt | Resultat |
+|---|---|
+| Active Directory-domene | Bestått |
+| DNS-oppslag | Bestått |
+| Domenekontrolleroppdagelse | Bestått |
+| Sikker kanal fra klient | Bestått |
+| Brukere og gruppemedlemskap | Bestått |
+| AGDLP-struktur | Bestått |
+| Tilgang til fellesmappe for Bob | Bestått |
+| Avslag på tilgang for Kari | Bestått |
+| Gruppepolicy på testbruker | Bestått |
+| Effektiv Fine-Grained Password Policy | Bestått |
+| Sentrale tjenester etter omstart | Bestått |
+| Fildeling etter omstart | Bestått |
+
+De kontrollerte delene av løsningen fungerte som forventet. Tidligere praktiske tester bekreftet at tilgangsstyringen og sikkerhetspolicyene virket etter hensikten.
+
+Løsningen ble derfor vurdert som bestått i akseptansetesten.
+
+## 15. Konklusjon og refleksjon
+
+I dette prosjektet har jeg satt opp et Windows Server 2025-miljø med Active Directory Domain Services og DNS på fysisk maskinvare. Jeg har konfigurert et nytt domene, koblet en Windows 11-klient til domenet og opprettet brukere, organisasjonsenheter og sikkerhetsgrupper.
+
+Jeg har også satt opp en delt mappe med tilgangsstyring basert på AGDLP-prinsippet. Gjennom praktiske tester med Bob Billy og Kari Kontroll fikk jeg bekreftet at en bruker med riktig gruppemedlemskap fikk tilgang, mens en bruker uten medlemskap i tilgangsgruppene ble nektet.
+
+Videre opprettet jeg en gruppepolicy for skjermsparer og sikker låsing. Jeg kontrollerte at policyen ble anvendt på riktig bruker, og undersøkte registerverdiene på klientmaskinen. Jeg opprettet også en Fine-Grained Password Policy for Kari Kontroll. Under arbeidet oppdaget jeg en uønsket innstilling for reversibel kryptering, rettet den og kontrollerte den effektive policyen på nytt.
+
+En viktig del av prosjektet var feilsøking. Jeg opplevde blant annet DNS-problemer etter konfigurering av statisk IP, manglende SMB-delingsrettigheter og en kontroll av sikker kanal som først feilet på grunn av manglende administratorrettigheter. I stedet for å gjøre tilfeldige endringer undersøkte jeg problemene trinnvis, fant mulige årsaker, gjennomførte korrigeringer og testet på nytt.
+
+Jeg undersøkte også Windows Security-loggen. Dette ga meg erfaring med å lese hendelses-ID-er, tolke påloggingstyper og bruke statuskoder. Jeg lærte samtidig at det er viktig å være forsiktig med konklusjoner: En logghendelse viser ikke nødvendigvis hvilken konkret handling eller prosess som utløste den.
+
+Den kontrollerte omstarten var en viktig avsluttende test. Etter omstart fungerte de sentrale tjenestene, DNS-oppslagene, domenekontrolleroppdagelsen, den sikre domenekanalen og fildelingen som forventet.
+
+### Egenvurdering og videre forbedringer
+
+Jeg mener at prosjektet har gitt meg praktisk erfaring med flere sentrale oppgaver innen serveradministrasjon og nettverksdrift. Jeg har fått bedre forståelse for hvordan DNS, Active Directory, gruppemedlemskap, delingsrettigheter og NTFS-rettigheter virker sammen.
+
+Jeg har også lært at det ikke er nok å konfigurere en funksjon. Den må kontrolleres og testes for å dokumentere at den faktisk fungerer.
+
+Det finnes samtidig noen områder som kunne vært undersøkt grundigere:
+
+- Jeg har ikke gjennomført en separat tidsmåling av at skjermspareren starter etter 600 sekunder.
+- Jeg har konfigurert kontolåsing etter fem feilaktige forsøk, men har ikke låst testkontoen med vilje for å teste hele låseprosessen.
+- Jeg observerte arvede NTFS-rettigheter for `BUILTIN\Users`. Disse ble ikke endret, men bør vurderes dersom serveren senere skal brukes av flere lokale brukere.
+- Hendelsene i sikkerhetsloggen ble undersøkt, men jeg fastslo ikke hvilken konkret prosess som utløste den mislykkede nettverkspåloggingen.
+
+Disse punktene er viktige å være tydelig på, fordi de viser forskjellen mellom en innstilling som er konfigurert, en innstilling som er kontrollert, og en funksjon som er praktisk testet.
+
+Alt i alt har prosjektet gitt meg erfaring med å planlegge, konfigurere, feilsøke og verifisere et domenemiljø. Jeg har dokumentert både resultatene og utfordringene underveis, og har fått en bedre forståelse av hvorfor systematisk testing og kontroll er viktig i drift av Windows Server.
