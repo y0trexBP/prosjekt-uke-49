@@ -609,3 +609,46 @@ Den effektive policyen viste de planlagte innstillingene, inkludert at reversibe
 Jeg oppdaget og rettet en uønsket sikkerhetsinnstilling underveis. Dette viste hvor viktig det er å kontrollere den effektive konfigurasjonen, og ikke bare anta at innstillingene er riktige fordi opprettelsen av policyen gikk gjennom uten feil.
 
 **Konklusjon:** Fine-Grained Password Policy fungerer som planlagt for testbrukeren Kari Kontroll. Passordkravene er konfigurert og verifisert, og testkontoen er fortsatt tilgjengelig etter testen.
+
+
+### Sikkerhetslogging og analyse av hendelser
+
+**Formål**
+
+Formålet med denne delen var å undersøke hvordan Windows Server registrerer vellykkede og mislykkede pålogginger, og hvordan hendelsesloggen kan brukes til sikkerhetsovervåking og feilsøking.
+
+**Gjennomføring**
+
+På SERVER01 åpnet jeg Event Viewer og navigerte til:
+
+`Windows Logs → Security`
+
+Jeg filtrerte loggen på hendelses-ID 4624 og 4625.
+
+**Undersøkelse av Event ID 4624 – Vellykket pålogging**
+
+En hendelse med følgende verdier ble undersøkt:
+
+- Account Name: `SERVER01$`
+- Logon Type: `3`
+- Source Network Address: `::1`
+- Source Port: `63801`
+
+Logon Type 3 betyr nettverkspålogging. Kontoen `SERVER01$` er datamaskinkontoen til domenekontrolleren, ikke en vanlig brukerkonto. IP-adressen `::1` er IPv6-adressen for localhost, og viser at forespørselen kom fra serveren selv.
+
+Hendelsen ble derfor tolket som lokal nettverkskommunikasjon fra SERVER01. Det var ikke grunnlag for å knytte den direkte til Bob Billys tilgang til den delte mappen.
+
+**Undersøkelse av Event ID 4625 – Mislykket pålogging**
+
+En hendelse med følgende verdier ble undersøkt:
+
+- Account Name: `thomasl.98@outlook.com`
+- Logon Type: `3`
+- Source Network Address: `192.168.0.11`
+- Failure Reason: `Unknown user name or bad password`
+- Status: `0xc000006d`
+- Sub Status: `0xc0000064`
+
+Event ID 4625 viser at en pålogging mislyktes. Logon Type 3 viser at det var en nettverkspålogging. Kildeadressen `192.168.0.11` samsvarte med IP-adressen til klientmaskinen CLIENT01.
+
+Statuskoden `0xc000006d` angir en generell innloggingsfeil, mens Sub Status `0xc000006
