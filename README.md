@@ -1141,7 +1141,9 @@ Get-Service NTDS,DNS,Netlogon,KDC
 
 Tjenestene skulle ha status `Running`.
 
-![Figur 32: Kontroll av sentrale domenetjenester på SERVER01 etter omstart. NTDS, DNS, Netlogon og KDC er startet og har status Running.](bilder/32_SERVER01_Tjenester_Etter_Omstart.png)
+**Figur 32:** Kontroll av sentrale domenetjenester på SERVER01 etter omstart. NTDS, DNS, Netlogon og KDC er startet og har status Running.
+
+<!-- Behold den opprinnelige bildelenken til figur 32 her. -->
 
 ### 13.3 Kontroll av domenetilkobling fra CLIENT01
 
@@ -1161,7 +1163,9 @@ Deretter kontrollerte jeg domenetilkoblingen med:
 nltest /sc_verify:ad.lab
 ```
 
-![Figur 33: Kontroll av den sikre domenekanalen fra CLIENT01 etter omstart. NLTEST bekrefter at forbindelsen til domenet ad.lab fungerer.](bilder/33_CLIENT01_Domenekanal_Etter_Omstart.png)
+**Figur 33:** Kontroll av den sikre domenekanalen fra CLIENT01 etter omstart. NLTEST bekrefter at forbindelsen til domenet ad.lab fungerer.
+
+<!-- Behold den opprinnelige bildelenken til figur 33 her. -->
 
 ### 13.4 Kontroll av DNS etter omstart
 
@@ -1173,7 +1177,9 @@ nslookup ad.lab
 
 Resultatet viste at DNS-oppslaget fungerte etter omstart.
 
-![Figur 34: DNS-oppslag fra CLIENT01 etter omstart. Klienten finner domenet ad.lab gjennom den konfigurerte DNS-serveren.](bilder/34_CLIENT01_DNS_Etter_Omstart.png)
+**Figur 34:** DNS-oppslag fra CLIENT01 etter omstart. Klienten finner domenet ad.lab gjennom den konfigurerte DNS-serveren.
+
+<!-- Behold den opprinnelige bildelenken til figur 34 her. -->
 
 ### 13.5 Kontroll av nettverksdeling
 
@@ -1185,7 +1191,9 @@ Jeg åpnet:
 
 Tilgangen ble kontrollert med den aktuelle domenebrukeren.
 
-![Figur 35: Kontroll av nettverksdelingen Felles fra CLIENT01 etter omstart. Den delte mappen er fortsatt tilgjengelig gjennom nettverksstien \\SERVER01\Felles.](bilder/35_CLIENT01_Felles_Etter_Omstart.png)
+**Figur 35:** Kontroll av nettverksdelingen Felles fra CLIENT01 etter omstart. Den delte mappen er fortsatt tilgjengelig gjennom nettverksstien `\\SERVER01\Felles`.
+
+<!-- Behold den opprinnelige bildelenken til figur 35 her. -->
 
 ### 13.6 Resultat
 
@@ -1309,46 +1317,4 @@ Jeg har opprettet og testet gruppepolicy for skjermsparer og passordbeskyttelse.
 
 Under arbeidet har jeg brukt PowerShell, Active Directory-verktøy, Group Policy Management og Event Viewer til konfigurasjon, kontroll og feilsøking.
 
-Resultatene viser at de viktigste funksjonene i miljøet fungerer som forventet. Klientmaskinen kan kommunisere med domenekontrolleren, DNS-oppslag fungerer, og tilgangsstyringen på fellesmappen gir ulike resultater avhengig av brukerens gruppemedlemskap.
-
-Prosjektet viser dermed at jeg har kunnet etablere, konfigurere, teste og dokumentere et fungerende Windows Server 2025-domenemiljø, samtidig som jeg har identifisert og håndtert tekniske utfordringer underveis.
-
-### 15.2 Egenvurdering
-
-Jeg synes prosjektet har gitt meg bedre forståelse av hvordan et Windows Server-miljø bygges opp og administreres.
-
-Jeg har særlig lært mer om:
-
-- Active Directory og domenekontrollere.
-- DNS og nettverkskommunikasjon.
-- Organisering av brukere og sikkerhetsgrupper.
-- AGDLP-prinsippet og tilgangsstyring.
-- Forskjellen mellom SMB- og NTFS-rettigheter.
-- Gruppepolicy og sikkerhetsinnstillinger.
-- Fine-Grained Password Policy.
-- Sikkerhetslogging og hendelsesanalyse.
-- PowerShell som administrasjons- og feilsøkingsverktøy.
-
-Jeg har også erfart at det er viktig å teste konfigurasjonen i praksis. Det er ikke alltid nok at en innstilling ser riktig ut i administrasjonsverktøyet. Den må også kontrolleres fra klientmaskinen og med de aktuelle brukerkontoene.
-
-Et eksempel på dette var fildelingen, der NTFS-rettighetene var konfigurert, men SMB-delingsrettighetene først hindret tilgang. Et annet eksempel var passordpolicyen, der jeg oppdaget og korrigerte innstillingen for reversibel kryptering.
-
-### 15.3 Videre forbedringer
-
-Dersom jeg skulle videreutvikle miljøet, ville jeg blant annet:
-
-- Gjennomført flere praktiske sikkerhetstester.
-- Testet kontolåsing med kontrollerte feilaktige påloggingsforsøk.
-- Målt at skjermspareren faktisk starter etter 600 sekunder.
-- Gjennomgått arvede NTFS-rettigheter grundigere.
-- Dokumentert flere detaljer fra hendelsesloggene.
-- Testet sikkerhetskopiering og gjenoppretting av domenemiljøet.
-- Undersøkt muligheter for ytterligere sikkerhetsherding av serveren.
-
-### 15.4 Avsluttende vurdering
-
-Prosjektet har gitt meg praktisk erfaring med installasjon, konfigurasjon, administrasjon og feilsøking i Windows Server 2025.
-
-Jeg har fått en bedre forståelse av hvordan Active Directory, DNS, gruppepolicy og tilgangsstyring fungerer sammen i et domenemiljø.
-
-Jeg vurderer prosjektet som vellykket fordi de viktigste kravene ble konfigurert og kontrollert, og fordi jeg har dokumentert både resultatene og utfordringene som oppstod underveis.
+Resultatene viser at de viktigste funksjonene i miljøet
