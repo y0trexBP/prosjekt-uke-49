@@ -450,6 +450,7 @@ Følgende OU-er ble opprettet:
 De ble opprettet under domenet `ad.lab`.
 
 Jeg opprettet også en egen OU kalt `OU_TestUsers` senere i prosjektet. Denne ble brukt til å teste gruppepolicy på en avgrenset bruker.
+![Figur 15: Oversikt over organisasjonsenhetene i Active Directory-domenet ad.lab. OU-strukturen skiller mellom brukere, grupper, datamaskiner og testbrukere. Domain Controllers er standard-OU-en for domenekontrollere.](bilder/15_SERVER01_Active_Directory_OU_Struktur.png)
 
 ### 7.2 Opprettelse av domenebrukeren Bob Billy
 
@@ -468,6 +469,7 @@ Brukeren ble opprettet med PowerShell ved hjelp av `New-ADUser`. Kontoen ble fø
 Til slutt kontrollerte jeg kontoen med `Get-ADUser`.
 
 Resultatet viste `Enabled = True`, som bekreftet at brukerkontoen var aktivert.
+![Figur 16: Kontroll av brukerkontoen Bob Billy i Active Directory. Kontoen har brukernavnet bob.billy, ligger i OU_Users og er aktivert.](bilder/16_SERVER01_AD_Brukerkonto_Bob_Billy.png)
 
 ### 7.3 Opprettelse av sikkerhetsgrupper
 
@@ -486,16 +488,19 @@ Den andre gruppen var en domenelokal sikkerhetsgruppe:
 Den ble opprettet med gruppetypen DomainLocal og kategorien Security.
 
 Begge gruppene ble plassert i `OU_Groups`.
+![Figur 18: Oversikt over sikkerhetsgruppene i Active Directory. GG_Users er en global sikkerhetsgruppe, mens DL_Felles_Les er en domenelokal sikkerhetsgruppe. Gruppene brukes til rollebasert tilgangsstyring etter AGDLP-prinsippet.](bilder/18_SERVER01_AD_Sikkerhetsgrupper_AGDLP.png)
 
 ### 7.4 Gruppemedlemskap og AGDLP
 
 Bob Billy ble lagt til i den globale gruppen:
 
 `GG_Users`
+![Figur 19: Kontroll av medlemskap i den globale sikkerhetsgruppen GG_Users. Bob Billy (bob.billy) er registrert som medlem av gruppen.](bilder/19_SERVER01_AD_Medlemskap_GG_Users_Bob.png)
 
 Deretter ble `GG_Users` lagt til som medlem av den domenelokale gruppen:
 
 `DL_Felles_Les`
+![Figur 20: Kontroll av medlemskap i den domenelokale sikkerhetsgruppen DL_Felles_Les. Den globale gruppen GG_Users er registrert som medlem, i tråd med AGDLP-prinsippet.](bilder/20_SERVER01_AD_Medlemskap_DL_Felles_Les.png)
 
 Dette følger AGDLP-prinsippet:
 
@@ -519,10 +524,12 @@ Fordelen med denne oppbygningen er at brukere legges i globale grupper, mens ret
 På SERVER01 opprettet jeg en mappe med plasseringen:
 
 `C:\Felles`
+![Figur 21: Kontroll av fellesmappen på SERVER01. Mappen C:\Felles er opprettet lokalt på serveren og brukes som lagringsområde for nettverksdelingen Felles.](bilder/21_SERVER01_Fellesmappe_Lokal_Placering.png)
 
 Mappen ble delt på nettverket med navnet:
 
 `Felles`
+![Figur 22: Kontroll av SMB-delingen Felles på SERVER01. Nettverksressursen Felles peker til den lokale mappen C:\Felles og er tilgjengelig via UNC-stien \\SERVER01\Felles.](bilder/22_SERVER01_SMB_Deling_Felles.png)
 
 Nettverksstien fra klientmaskinen ble dermed:
 
@@ -547,6 +554,7 @@ icacls "C:\Felles"
 ```
 
 Resultatet viste at `AD\DL_Felles_Les` hadde de planlagte leserettighetene.
+![Figur 24: Kontroll av NTFS-tillatelsene på C:\Felles med ICACLS. Gruppen DL_Felles_Les har lesetilgang (RX), mens Administratorer og SYSTEM har full tilgang. Det vises også arvede tillatelser for BUILTIN\Users.](bilder/24_SERVER01_NTFS_Tillatelser_Felles.png)
 
 ### 8.3 Merknad om arvede NTFS-rettigheter
 
@@ -598,6 +606,7 @@ Resultatet viste:
 
 - `AD\Domain Admins` – Full
 - `AD\DL_Felles_Les` – Read
+- ![Figur 23: Kontroll av SMB-tillatelsene på delingen Felles. Domain Admins har full tilgang, mens den domenelokale sikkerhetsgruppen DL_Felles_Les har lesetilgang.](bilder/23_SERVER01_SMB_Tillatelser_Felles.png)
 
 Dette viste at både NTFS-rettighetene og SMB-rettighetene nå var konfigurert for tilgangsgruppen.
 
@@ -631,6 +640,7 @@ Jeg kontrollerte gruppemedlemskapet og bekreftet at Kari kun var medlem av stand
 Jeg opprettet deretter `OU_TestUsers` og flyttet Kari dit:
 
 `CN=Kari Kontroll,OU=OU_TestUsers,DC=ad,DC=lab`
+![Figur 17: Kontroll av testbrukeren Kari Kontroll i Active Directory. Kontoen er aktivert og plassert i OU_TestUsers for testing av tilgangsstyring og gruppepolicy.](bilder/17_SERVER01_AD_Brukerkonto_Kari_Kontroll.png)
 
 ### 8.8 Praktisk tilgangstest med Kari Kontroll
 
