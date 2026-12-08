@@ -691,6 +691,7 @@ Jeg åpnet Group Policy Management på SERVER01 og opprettet en ny Group Policy 
 `GPO_TestUsers_Security`
 
 GPO-en ble koblet til `OU_TestUsers`.
+![Figur 27: Kontroll av gruppepolicyen GPO_TestUsers_Security på SERVER01. Resultatet bekrefter at policyen er opprettet i domenet ad.lab, og at alle policyinnstillinger er aktivert.](bilder/27_SERVER01_GPO_TestUsers_Security_Oversikt.png)
 
 Jeg konfigurerte følgende innstillinger under:
 
@@ -701,6 +702,8 @@ Jeg konfigurerte følgende innstillinger under:
 | Enable screen saver | Enabled |
 | Screen saver timeout | Enabled – 600 sekunder |
 | Password protect the screen saver | Enabled |
+![Figur 28: Kontroll av GPO-koblingen til OU_TestUsers i Active Directory. Resultatet bekrefter at GPO_TestUsers_Security er direkte koblet til OU-en, og at policyarv ikke er blokkert.](bilder/28_SERVER01_GPO_Kobling_OU_TestUsers.png)
+![Figur 29: Kontroll av innstillingene i GPO_TestUsers_Security. Gruppepolicyen aktiverer skjermsparer, krever passordbeskyttelse og setter tidsavbruddet til 600 sekunder (10 minutter).](bilder/29_SERVER01_GPO_Skjermsparer_Innstillinger.png)
 
 Målet var at brukere i test-OU-en skulle få en skjermsparer etter ti minutter, og at det skulle kreves passord for å komme tilbake til brukerøkten.
 
@@ -826,6 +829,7 @@ New-ADFineGrainedPasswordPolicy `
 -LockoutDuration "00:15:00" `
 -LockoutObservationWindow "00:15:00"
 ```
+![Figur 30: Kontroll av den finkornede passordpolicyen PSO_TestUsers_Security i Active Directory. Policyen krever minst 12 tegn, kompleksitet, lagring av 24 tidligere passord og har maksimal passordalder på 90 dager. Kontoen låses etter fem mislykkede påloggingsforsøk i en periode på 15 minutter.](bilder/30_SERVER01_PSO_TestUsers_Sikkerhet.png)
 
 ### 10.4 Tilknytning til bruker
 
@@ -846,6 +850,7 @@ Get-ADUserResultantPasswordPolicy -Identity "kari.kontroll"
 ```
 
 Resultatet viste at `PSO_TestUsers_Security` var den effektive policyen for Kari.
+![Figur 31: Kontroll av effektiv passordpolicy for brukerkontoen Kari Kontroll. Resultatet bekrefter at PSO_TestUsers_Security gjelder for kontoen, med minimum 12 tegn, kompleksitetskrav, passordhistorikk på 24 passord og kontolåsing etter fem mislykkede påloggingsforsøk.](bilder/31_SERVER01_Kari_Effektiv_Passordpolicy.png)
 
 ### 10.5 Feilsøking og korrigering av reversibel kryptering
 
@@ -1100,6 +1105,7 @@ Alle fem tjenestene hadde status `Running`:
 - Netlogon
 - KDC – Kerberos Key Distribution Center
 - DFSR – DFS Replication
+- ![Figur 32: Kontroll av sentrale Active Directory- og DNS-tjenester på SERVER01 etter omstart. Tjenestene DFSR, DNS, KDC, Netlogon og NTDS kjører som forventet.](bilder/32_SERVER01_AD_DNS_Tjenester_Etter_Omstart.png)
 
 Dette viste at de sentrale domenetjenestene hadde startet normalt.
 
@@ -1120,6 +1126,7 @@ Alle de valgte testene ble bestått:
 - SysVolCheck
 - NetLogons
 - Services
+- ![Figur 33: Sluttkontroll av domenekontrolleren SERVER01 med DCDIAG etter omstart. Testene Connectivity, Advertising, SysVolCheck, NetLogons og Services ble bestått uten feil.](bilder/33_SERVER01_DCDIAG_Sluttkontroll_Etter_Omstart.png)
 
 Dette bekreftet at domenekontrolleren annonserte seg korrekt, og at de kontrollerte domenetjenestene fungerte.
 
