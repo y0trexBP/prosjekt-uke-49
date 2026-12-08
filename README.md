@@ -1181,6 +1181,7 @@ Resultatet viste:
 - Trusted DC Name: `SERVER01.ad.lab`
 - Connection Status: `NERR_Success`
 - Trust Verification Status: `NERR_Success`
+- ![Figur 34: Sluttkontroll av den sikre domenekanalen fra CLIENT01 til domenet ad.lab. NLTEST bekrefter kontakt med SERVER01.ad.lab via Kerberos, og både tilkoblingsstatus og tillitskontroll returnerer NERR_Success.](bilder/34_CLIENT01_NLTEST_Sikker_Domenekanal_Sluttkontroll.png)
 
 Dette bekreftet at klientens sikre kanal mot domenet fungerte etter omstarten.
 
@@ -1193,6 +1194,7 @@ Fra CLIENT01 åpnet jeg nettverksressursen på nytt:
 `\\SERVER01\Felles`
 
 Domenebrukeren `AD\bob.billy` fikk tilgang til mappen.
+![Figur 35: Praktisk tilgangstest fra CLIENT01 med brukerkontoen Bob Billy etter omstart av SERVER01. Brukeren får åpnet nettverksdelingen \\SERVER01\Felles, noe som bekrefter at tilgangen gjennom sikkerhetsgruppen GG_Users og DL_Felles_Les fungerer.](bilder/35_CLIENT01_Bob_Billy_Tilgang_Felles_Etter_Omstart.png)
 
 Dette bekreftet at fildelingen fortsatt fungerte etter at serveren var startet på nytt.
 
