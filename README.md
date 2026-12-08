@@ -1181,4 +1181,182 @@ Resultatet viste at DNS-oppslaget fungerte etter omstart.
 
 ![Figur 34 – DNS-oppslag etter omstart](bilder/34.png)
 
-### 13.
+### 13.5 Kontroll av nettverksdeling
+
+Til slutt kontrollerte jeg at nettverksdelingen fortsatt var tilgjengelig etter omstart.
+
+Jeg åpnet:
+
+`\\SERVER01\Felles`
+
+Tilgangen ble kontrollert med den aktuelle domenebrukeren.
+
+**Figur 35:** Kontroll av nettverksdelingen Felles fra CLIENT01 etter omstart. Den delte mappen er fortsatt tilgjengelig gjennom nettverksstien `\\SERVER01\Felles`.
+
+![Figur 35 – Nettverksdeling etter omstart](bilder/35.png)
+
+### 13.6 Resultat
+
+Kontrollene etter omstart viste at de sentrale domenetjenestene var startet, at klientmaskinen fortsatt kunne kommunisere med domenet, og at DNS-oppslag fungerte.
+
+Nettverksdelingen var også tilgjengelig etter omstart.
+
+Dette viste at de viktigste delene av oppsettet fungerte videre etter at serveren og klientmaskinen hadde blitt startet på nytt.
+
+## 14. Sluttkontroll og akseptansetest
+
+### 14.1 Formål
+
+Formålet med sluttkontrollen var å oppsummere og kontrollere at kravene til Windows Server 2025-miljøet var oppfylt.
+
+Jeg vurderte både praktiske tester, konfigurasjonskontroller og tidligere dokumenterte resultater.
+
+### 14.2 Kontroll av server og domenekontroller
+
+SERVER01 ble kontrollert som domenekontroller for domenet `ad.lab`.
+
+Jeg hadde tidligere kontrollert domenekonfigurasjonen med:
+
+```powershell
+Get-ADDomain
+Get-ADDomainController
+dcdiag
+```
+
+Resultatene viste at domenet var opprettet, at SERVER01 var registrert som domenekontroller, og at de sentrale domenefunksjonene fungerte.
+
+### 14.3 Kontroll av klient og domenemedlemskap
+
+CLIENT01 var medlem av domenet `ad.lab`.
+
+Tidligere tester med `nltest` bekreftet at klienten kunne finne domenekontrolleren og kontrollere den sikre domenekanalen.
+
+Etter omstart ble domenetilkoblingen kontrollert på nytt. Resultatene viste at klienten fortsatt hadde kontakt med domenet.
+
+### 14.4 Kontroll av passordpolicy
+
+Den effektive passordpolicyen for Kari var tidligere kontrollert og verifisert. Resultatet viste at `PSO_TestUsers_Security` var tilordnet kontoen med de planlagte sikkerhetsinnstillingene.
+
+Følgende krav var konfigurert:
+
+- Minimum passordlengde på 12 tegn.
+- Kompleksitetskrav aktivert.
+- Passordhistorikk på 24 passord.
+- Maksimal passordalder på 90 dager.
+- Kontolåsing etter fem feilaktige forsøk.
+- Låsevarighet på 15 minutter.
+- Reversibel kryptering deaktivert.
+
+Den praktiske testen med et passord som var kortere enn minimumskravet, viste at Active Directory avviste passordet.
+
+Kontolåsingsfunksjonen var konfigurert og kontrollert i policyen, men ble ikke testet ved å låse kontoen med vilje.
+
+### 14.5 Kontroll av tilgangsstyring
+
+Tilgangsstyringen på fellesmappen ble testet med to ulike brukerkontoer.
+
+| Bruker | Gruppemedlemskap | Resultat |
+|---|---|---|
+| Bob Billy | GG_Users og indirekte DL_Felles_Les | Fikk lesetilgang |
+| Kari Kontroll | Ikke medlem av tilgangsgruppene | Ble nektet tilgang |
+
+Testene viste at AGDLP-strukturen fungerte etter hensikten.
+
+Både SMB-delingsrettigheter og NTFS-rettigheter ble kontrollert.
+
+### 14.6 Samlet akseptansetest
+
+Akseptansetesten bygger på både praktiske tester, kontroll av konfigurasjon og tidligere verifiserte resultater. Ikke alle funksjonene ble testet på nytt etter omstart.
+
+| Krav | Kontrollmetode | Resultat |
+|---|---|---|
+| Windows Server 2025 installert | Kontroll av serveren | Godkjent |
+| Active Directory installert | Get-ADDomain og AD-verktøy | Godkjent |
+| DNS konfigurert | nslookup og DNS-kontroller | Godkjent |
+| CLIENT01 medlem av domenet | Domenekontroll og NLTEST | Godkjent |
+| Domenebrukere opprettet | Active Directory-kontroll | Godkjent |
+| Sikkerhetsgrupper opprettet | Active Directory-kontroll | Godkjent |
+| AGDLP-struktur konfigurert | Kontroll av gruppemedlemskap | Godkjent |
+| Fellesmappe opprettet | Kontroll av SMB-deling | Godkjent |
+| NTFS-rettigheter konfigurert | ICACLS | Godkjent |
+| SMB-rettigheter konfigurert | Get-SmbShareAccess | Godkjent |
+| Bob Billy får tilgang | Praktisk test | Godkjent |
+| Kari Kontroll nektes tilgang | Praktisk test | Godkjent |
+| GPO konfigurert | Group Policy Management og GPResult | Godkjent |
+| Skjermsparerinnstillinger registrert | Registerkontroll | Godkjent |
+| Passordbeskyttelse ved låsing | Win + L-test | Godkjent |
+| Fine-Grained Password Policy | Effektiv policy kontrollert | Godkjent |
+| Kort passord avvist | Praktisk passordtest | Godkjent |
+| Kontolåsing konfigurert | Kontroll av effektiv policy | Godkjent |
+| Sikkerhetslogging undersøkt | Event Viewer | Godkjent |
+| Funksjonalitet kontrollert etter omstart | Tjenester, DNS og domenekanal | Godkjent |
+
+### 14.7 Begrensninger
+
+Selv om de sentrale funksjonene ble konfigurert og kontrollert, var det enkelte tester som ikke ble gjennomført fullt ut.
+
+Blant annet ble ikke følgende funksjoner testet praktisk:
+
+- Automatisk oppstart av skjermspareren etter nøyaktig 600 sekunder.
+- Faktisk kontolåsing etter fem feilaktige påloggingsforsøk.
+- Alle konfigurasjonsområder ble ikke testet på nytt etter omstart.
+
+Disse punktene er derfor dokumentert som konfigurerte eller tidligere kontrollerte, og ikke som fullstendig praktisk testet etter omstart.
+
+## 15. Konklusjon og egenvurdering
+
+### 15.1 Konklusjon
+
+Gjennom prosjektet har jeg installert, konfigurert og testet et Windows Server 2025-miljø med Active Directory og DNS.
+
+Jeg har opprettet domenet `ad.lab`, konfigurert SERVER01 som domenekontroller og koblet CLIENT01 til domenet.
+
+Videre har jeg opprettet brukere, organisasjonsenheter og sikkerhetsgrupper. Jeg har også konfigurert fildeling med NTFS- og SMB-rettigheter etter AGDLP-prinsippet.
+
+Jeg har opprettet og testet gruppepolicy for skjermsparer og passordbeskyttelse. I tillegg har jeg konfigurert en Fine-Grained Password Policy for testbrukeren Kari Kontroll.
+
+Under arbeidet har jeg brukt PowerShell, Active Directory-verktøy, Group Policy Management og Event Viewer til konfigurasjon, kontroll og feilsøking.
+
+Resultatene viser at de viktigste funksjonene i miljøet fungerer som forventet. Klientmaskinen kan kommunisere med domenekontrolleren, DNS-oppslag fungerer, og tilgangsstyringen på fellesmappen gir ulike resultater avhengig av brukerens gruppemedlemskap.
+
+Prosjektet viser dermed at jeg har kunnet etablere, konfigurere, teste og dokumentere et fungerende Windows Server 2025-domenemiljø, samtidig som jeg har identifisert og håndtert tekniske utfordringer underveis.
+
+### 15.2 Egenvurdering
+
+Jeg synes prosjektet har gitt meg bedre forståelse av hvordan et Windows Server-miljø bygges opp og administreres.
+
+Jeg har særlig lært mer om:
+
+- Active Directory og domenekontrollere.
+- DNS og nettverkskommunikasjon.
+- Organisering av brukere og sikkerhetsgrupper.
+- AGDLP-prinsippet og tilgangsstyring.
+- Forskjellen mellom SMB- og NTFS-rettigheter.
+- Gruppepolicy og sikkerhetsinnstillinger.
+- Fine-Grained Password Policy.
+- Sikkerhetslogging og hendelsesanalyse.
+- PowerShell som administrasjons- og feilsøkingsverktøy.
+
+Jeg har også erfart at det er viktig å teste konfigurasjonen i praksis. Det er ikke alltid nok at en innstilling ser riktig ut i administrasjonsverktøyet. Den må også kontrolleres fra klientmaskinen og med de aktuelle brukerkontoene.
+
+Et eksempel på dette var fildelingen, der NTFS-rettighetene var konfigurert, men SMB-delingsrettighetene først hindret tilgang. Et annet eksempel var passordpolicyen, der jeg oppdaget og korrigerte innstillingen for reversibel kryptering.
+
+### 15.3 Videre forbedringer
+
+Dersom jeg skulle videreutvikle miljøet, ville jeg blant annet:
+
+- Gjennomført flere praktiske sikkerhetstester.
+- Testet kontolåsing med kontrollerte feilaktige påloggingsforsøk.
+- Målt at skjermspareren faktisk starter etter 600 sekunder.
+- Gjennomgått arvede NTFS-rettigheter grundigere.
+- Dokumentert flere detaljer fra hendelsesloggene.
+- Testet sikkerhetskopiering og gjenoppretting av domenemiljøet.
+- Undersøkt muligheter for ytterligere sikkerhetsherding av serveren.
+
+### 15.4 Avsluttende vurdering
+
+Prosjektet har gitt meg praktisk erfaring med installasjon, konfigurasjon, administrasjon og feilsøking i Windows Server 2025.
+
+Jeg har fått en bedre forståelse av hvordan Active Directory, DNS, gruppepolicy og tilgangsstyring fungerer sammen i et domenemiljø.
+
+Jeg vurderer prosjektet som vellykket fordi de viktigste kravene ble konfigurert og kontrollert, og fordi jeg har dokumentert både resultatene og utfordringene som oppstod underveis.
