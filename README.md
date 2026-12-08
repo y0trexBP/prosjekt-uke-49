@@ -77,7 +77,7 @@ Servermaskinen hadde følgende utgangspunkt:
 - OS Build: 26100
 - Opprinnelig maskinnavn: `WIN-06JG1A8Q114`
 - Nytt maskinnavn: `SERVER01`
-  ![Figur 1: Kontroll av servernavn, operativsystem og buildnummer på SERVER01. Skjermbildet viser at serveren kjører Windows Server 2025 Standard med buildnummer 26100.](bilder/01_SERVER01_Systeminformasjon_Windows_Server_2025.png)
+ ![Figur 1: Kontroll av servernavn, operativsystem og buildnummer på SERVER01. Skjermbildet viser at serveren kjører Windows Server 2025 Standard med buildnummer 26100.](bilder/d04e58bb-da43-4ea0-beaf-20cc406a044b.png)
 
 
 
