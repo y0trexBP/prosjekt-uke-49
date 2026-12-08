@@ -106,6 +106,7 @@ Serveren ble konfigurert med følgende nettverksinnstillinger:
 | Standard gateway | 192.168.0.1 |
 | DHCP | Deaktivert |
 | DNS i første oppsett | 192.168.0.1 |
+![Figur 2: Kontroll av nettverkskonfigurasjonen på SERVER01. Skjermbildet viser statisk IPv4-adresse (192.168.0.10), standard gateway (192.168.0.1) og DNS-konfigurasjon.](bilder/02_SERVER01_Nettverkskonfigurasjon_IP_Gateway_DNS.png)
 
 Den statiske IP-adressen ble satt med PowerShell:
 
