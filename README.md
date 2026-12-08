@@ -619,6 +619,7 @@ Fra CLIENT01 åpnet jeg:
 Jeg brukte domenebrukeren `AD\bob.billy`.
 
 **Resultat:** Bob Billy fikk tilgang til fellesmappen.
+![Figur 25: Praktisk tilgangstest fra CLIENT01 med brukerkontoen Bob Billy. Brukeren får åpnet nettverksdelingen \\SERVER01\Felles med lesetilgang.](bilder/25_CLIENT01_Bob_Billy_Tilgang_Felles.png)
 
 Dette bekreftet at gruppemedlemskapet og rettighetene fungerte sammen.
 
@@ -649,6 +650,8 @@ Fra CLIENT01 forsøkte jeg å åpne den samme fellesmappen med domenebrukeren:
 `AD\kari.kontroll`
 
 **Resultat:** Windows nektet tilgang.
+![Figur 26a: Første skjermbilde fra tilgangstesten med Kari Kontroll.](bilder/26_CLIENT01_Kari_Kontroll_Avvist_Felles.png)
+![Figur 26b: Andre skjermbilde fra tilgangstesten med Kari Kontroll.](bilder/26_CLIENT01_Kari_Kontroll_Avvist_Felles.2.png)
 
 For å kontrollere hvilken legitimasjon SMB-forbindelsen brukte, undersøkte jeg tilkoblingen med:
 
