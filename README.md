@@ -180,6 +180,7 @@ Etter installasjonen åpnet jeg varslingene i Server Manager og valgte:
 `Promote this server to a domain controller`
 
 Jeg opprettet en ny forest med domenenavnet `ad.lab`.
+![Figur 3: Kontroll av Active Directory-domenet på SERVER01. Resultatet bekrefter domenenavnet ad.lab, NetBIOS-navnet AD, domenefunksjonsnivået og at SERVER01.ad.lab er PDC Emulator.](bilder/03_SERVER01_Active_Directory_Domeneinformasjon.png)
 
 Følgende valg ble gjort:
 
@@ -218,6 +219,7 @@ Etter installasjonen kontrollerte jeg at de nødvendige tjenestene kjørte:
 ```powershell
 Get-Service DNS,NTDS,Netlogon,KDC,DFSR
 ```
+![Figur 4: Kontroll av sentrale Active Directory- og DNS-tjenester på SERVER01. Alle fem tjenestene, DFSR, DNS, KDC, Netlogon og NTDS, har status Running.](bilder/04_SERVER01_Kontroll_AD_DNS_Tjenester.png)
 
 Alle fem tjenestene hadde status `Running`:
 
@@ -236,6 +238,7 @@ Jeg kjørte følgende kommando:
 ```powershell
 dcdiag /test:Advertising /test:Services /test:SysVolCheck /test:NetLogons
 ```
+![Figur 5: Resultat fra DCDIAG på SERVER01. Testene Connectivity, Advertising, SysVolCheck, NetLogons og Services ble bestått.](bilder/05_SERVER01_DCDIAG_Domenekontroller_Test.png)
 
 Alle de valgte testene bestod:
 
@@ -268,6 +271,7 @@ Deretter undersøkte jeg DNS-sonene:
 ```powershell
 Get-DnsServerZone
 ```
+![Figur 6: Oversikt over DNS-sonene på SERVER01. Domenesonen ad.lab og sonen _msdcs.ad.lab er primære DNS-soner integrert med Active Directory.](bilder/06_SERVER01_DNS_Soner_AD_Integrasjon.png)
 
 De viktigste sonene som ble funnet, var:
 
@@ -289,6 +293,7 @@ Resultatet viste IPv4-adressen:
 ```text
 192.168.0.10
 ```
+![Figur 7: DNS-oppslag av SERVER01.ad.lab på SERVER01. Oppslaget returnerer riktig IPv4-adresse, 192.168.0.10, samt en lokal IPv6-adresse.](bilder/07_SERVER01_DNS_Oppslag_Servernavn.png)
 
 Jeg testet også et SRV-oppslag for LDAP-tjenesten:
 
@@ -297,6 +302,7 @@ Resolve-DnsName -Type SRV _ldap._tcp.dc._msdcs.ad.lab
 ```
 
 Oppslaget fant `server01.ad.lab` på port `389`.
+![Figur 8: Kontroll av LDAP SRV-post i DNS. Oppslaget viser at Active Directory-domenekontrolleren SERVER01.ad.lab er registrert på port 389, med IPv4-adressen 192.168.0.10.](bilder/08_SERVER01_DNS_LDAP_SRV_Post.png)
 
 **Resultat**
 
