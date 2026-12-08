@@ -422,7 +422,9 @@ Resultatet viste:
 ```text
 ad.lab
 ```
-![Figur 14: Kontroll av domenemedlemskap på klientmaskinen. Resultatet viser at THOMASSKOLE er medlem av domenet ad.lab, og at PartOfDomain er True.](bilder/14_CLIENT01_Domenemedlemskap_Bekreftelse.png)
+
+![Figur 13: Verifisering av den sikre domenekanalen fra CLIENT01 til ad.lab. NLTEST bekrefter kontakt med SERVER01.ad.lab, og både tilkoblingsstatus og tillitskontroll returnerer NERR_Success.](bilder/13_CLIENT01_NLTEST_Sikker_Domenekanal.png)
+
 
 Jeg kontrollerte også den sikre domenekanalen med:
 
@@ -431,7 +433,8 @@ nltest /sc_verify:ad.lab
 ```
 
 Kontrollen viste `NERR_Success` for både domenekontrollerforbindelsen og verifiseringen av tillitsforholdet.
-![Figur 13: Verifisering av den sikre domenekanalen fra CLIENT01 til ad.lab. NLTEST bekrefter kontakt med SERVER01.ad.lab, og både tilkoblingsstatus og tillitskontroll returnerer NERR_Success.](bilder/13_CLIENT01_NLTEST_Sikker_Domenekanal.png)
+
+![Figur 14: Kontroll av domenemedlemskap på klientmaskinen. Resultatet viser at THOMASSKOLE er medlem av domenet ad.lab, og at PartOfDomain er True.](bilder/14_CLIENT01_Domenemedlemskap_Bekreftelse.png)
 
 **Resultat**
 
