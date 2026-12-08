@@ -331,6 +331,7 @@ Under testene hadde klienten følgende nettverksinnstillinger:
 | IPv4-adresse | 192.168.0.11 |
 | Nettverksmaske | 255.255.255.0 |
 | Standard gateway | 192.168.0.1 |
+![Figur 9: Nettverkskonfigurasjon på CLIENT01. Klienten har IPv4-adressen 192.168.0.11, standard gateway 192.168.0.1 og bruker SERVER01 (192.168.0.10) som DNS-server.](bilder/09_CLIENT01_Nettverkskonfigurasjon_IP_Gateway_DNS.png)
 
 Klienten var koblet til samme lokale nettverk som SERVER01.
 
@@ -361,6 +362,7 @@ ping 192.168.0.10
 ```
 
 Resultatet var fire mottatte pakker og 0 % pakketap.
+![Figur 10: Ping-test fra CLIENT01 til SERVER01 (192.168.0.10). Alle fire pakkene ble mottatt uten pakketap, med responstid på 0–1 ms.](bilder/10_CLIENT01_Ping_Server01_Nettverkstest.png)
 
 Deretter testet jeg DNS-oppslaget:
 
@@ -369,6 +371,7 @@ nslookup ad.lab
 ```
 
 Resultatet viste at domenet `ad.lab` ble funnet på IP-adressen `192.168.0.10`.
+![Figur 11: DNS-oppslag fra CLIENT01 mot domenet ad.lab. Klienten bruker SERVER01 (192.168.0.10) som DNS-server, og domenenavnet blir korrekt oppløst til 192.168.0.10.](bilder/11_CLIENT01_DNS_Oppslag_Domene_ad_lab.png)
 
 ### 6.5 Finne domenekontrolleren
 
@@ -386,6 +389,7 @@ Address:     \\192.168.0.10
 Dom Name:    ad.lab
 Forest Name: ad.lab
 ```
+![Figur 12: Kontroll med NLTEST fra CLIENT01. Klienten finner SERVER01.ad.lab på 192.168.0.10 som domenekontroller for ad.lab. Kommandoen fullføres uten feil.](bilder/12_CLIENT01_NLTEST_Finner_Domenekontroller.png)
 
 Kommandoen ble fullført uten feil.
 
@@ -416,6 +420,7 @@ Resultatet viste:
 ```text
 ad.lab
 ```
+![Figur 14: Kontroll av domenemedlemskap på klientmaskinen. Resultatet viser at THOMASSKOLE er medlem av domenet ad.lab, og at PartOfDomain er True.](bilder/14_CLIENT01_Domenemedlemskap_Bekreftelse.png)
 
 Jeg kontrollerte også den sikre domenekanalen med:
 
@@ -424,6 +429,7 @@ nltest /sc_verify:ad.lab
 ```
 
 Kontrollen viste `NERR_Success` for både domenekontrollerforbindelsen og verifiseringen av tillitsforholdet.
+![Figur 13: Verifisering av den sikre domenekanalen fra CLIENT01 til ad.lab. NLTEST bekrefter kontakt med SERVER01.ad.lab, og både tilkoblingsstatus og tillitskontroll returnerer NERR_Success.](bilder/13_CLIENT01_NLTEST_Sikker_Domenekanal.png)
 
 **Resultat**
 
