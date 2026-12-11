@@ -1141,7 +1141,7 @@ Get-Service NTDS,DNS,Netlogon,KDC
 
 Tjenestene skulle ha status `Running`.
 
-**Figur 32:** Kontroll av sentrale domenetjenester på SERVER01 etter omstart. NTDS, DNS, Netlogon og KDC er startet og har status Running.
+**Bilde 32:** Kontroll av sentrale domenetjenester på SERVER01 etter omstart. NTDS, DNS, Netlogon og KDC er startet og har status Running.
 
 ![Figur 32: AD DS- og DNS-tjenester etter omstart av SERVER01](bilder/32_SERVER01_AD_DNS_Tjenester_Etter_Omstart.png)
 
@@ -1163,7 +1163,7 @@ Deretter kontrollerte jeg domenetilkoblingen med:
 nltest /sc_verify:ad.lab
 ```
 
-**Figur 33:** Kontroll av den sikre domenekanalen fra CLIENT01 etter omstart. NLTEST bekrefter at forbindelsen til domenet ad.lab fungerer.
+**Bilde 33:** Kontroll av den sikre domenekanalen fra CLIENT01 etter omstart. NLTEST bekrefter at forbindelsen til domenet ad.lab fungerer.
 
 ![Figur 33: DCDIAG-sluttkontroll etter omstart av SERVER01](bilder/33_SERVER01_DCDIAG_Sluttkontroll_Etter_Omstart.png)
 
@@ -1177,7 +1177,7 @@ nslookup ad.lab
 
 Resultatet viste at DNS-oppslaget fungerte etter omstart.
 
-**Figur 34:** DNS-oppslag fra CLIENT01 etter omstart. Klienten finner domenet ad.lab gjennom den konfigurerte DNS-serveren.
+**Bilde 34:** DNS-oppslag fra CLIENT01 etter omstart. Klienten finner domenet ad.lab gjennom den konfigurerte DNS-serveren.
 
 ![Figur 34: NLTEST-verifisering av sikker domenekanal på CLIENT01](bilder/34_CLIENT01_NLTEST_Sikker_Domenekanal_Sluttkontroll.png)
 
@@ -1192,7 +1192,7 @@ Jeg åpnet:
 
 Tilgangen ble kontrollert med den aktuelle domenebrukeren.
 
-**Figur 35:** Kontroll av nettverksdelingen Felles fra CLIENT01 etter omstart. Den delte mappen er fortsatt tilgjengelig gjennom nettverksstien `\\SERVER01\Felles`.
+**Bilde 35:** Kontroll av nettverksdelingen Felles fra CLIENT01 etter omstart. Den delte mappen er fortsatt tilgjengelig gjennom nettverksstien `\\SERVER01\Felles`.
 
 ![Figur 35: Bob og Billys tilgang til fellesområdet etter omstart](bilder/35_CLIENT01_Bob_Billy_Tilgang_Felles_Etter_Omstart.png)
 
